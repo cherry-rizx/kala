@@ -28,15 +28,6 @@ function rupiah(nilai: number) {
   return `Rp${nilai.toLocaleString("id-ID")}`;
 }
 
-function ikonAlat(nama: string) {
-  const value = nama.toLowerCase();
-  if (value.includes("tenda")) return "⛺";
-  if (value.includes("carrier") || value.includes("tas")) return "🎒";
-  if (value.includes("sleeping") || value.includes("matras")) return "🛏️";
-  if (value.includes("kompor") || value.includes("masak")) return "🍳";
-  return "🧭";
-}
-
 function KartuProduk({
   item,
   jumlah,
@@ -47,12 +38,10 @@ function KartuProduk({
   onUbah: (jumlah: number) => void;
 }) {
   const paket = item.jenis_barang === "paket";
-  const ikon = paket ? (item.tipe_paket === "camp" || item.tipe_paket === "rombongan" ? "🏕️" : "🥾") : ikonAlat(item.nama);
   return (
     <article className={`group overflow-hidden rounded-2xl border bg-white transition hover:-translate-y-1 hover:shadow-lg ${jumlah > 0 ? "border-emerald-800 ring-1 ring-emerald-800" : "border-stone-200"}`}>
-      <div className="relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-50 via-stone-100 to-amber-50">
-        <span className="absolute -right-5 -top-8 size-32 rounded-full bg-white/60 blur-2xl" aria-hidden="true" />
-        <span className="relative flex size-20 items-center justify-center rounded-3xl border border-white/80 bg-white/80 text-5xl shadow-sm transition group-hover:scale-105" aria-hidden="true">{ikon}</span>
+      {/* Area foto barang: sengaja dikosongkan sampai foto asli tersedia. */}
+      <div className="relative h-36 bg-stone-100">
         {jumlah > 0 && <span className="absolute right-3 top-3 rounded-full bg-emerald-900 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white">DIPILIH</span>}
       </div>
       <div className="p-4">
