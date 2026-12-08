@@ -23,7 +23,12 @@ export default function LoginPage() {
           : await supabase.auth.signUp({ email: email.trim(), password });
 
       if (error) {
-        setPesan(error.message);
+        // Pesan login dibuat umum agar tidak membocorkan apakah email terdaftar.
+        setPesan(
+          mode === "login"
+            ? "Email atau password salah, atau akun belum dikonfirmasi."
+            : error.message
+        );
         return;
       }
 
@@ -66,7 +71,7 @@ export default function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          minLength={6}
+          minLength={mode === "daftar" ? 8 : undefined}
           className="rounded border p-2"
         />
         <button

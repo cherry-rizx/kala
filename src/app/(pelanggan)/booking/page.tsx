@@ -35,7 +35,8 @@ async function FormBooking() {
       .eq("aktif", true)
       .order("nama");
     if (fallback.error) {
-      return <p className="text-red-600">Gagal memuat daftar alat: {fallback.error.message}</p>;
+      console.error("Gagal memuat daftar alat:", fallback.error.message);
+      return <p className="text-red-600">Daftar alat belum dapat dimuat. Coba muat ulang halaman.</p>;
     }
     const alatSatuan = (fallback.data ?? []).map((item) => ({
       ...item,

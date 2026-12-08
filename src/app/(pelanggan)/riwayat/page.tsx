@@ -19,7 +19,11 @@ async function DaftarRiwayat() {
     .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, batas_bayar, created_at, items:booking_item(id, jumlah, alat:alat_id(nama))")
     .order("created_at", { ascending: false });
 
-  if (error) return <p className="text-red-600">Gagal memuat riwayat: {error.message}</p>;
+  if (error) {
+    // Detail error database hanya dicatat di server, tidak ditampilkan ke pelanggan.
+    console.error("Gagal memuat riwayat:", error.message);
+    return <p className="text-red-600">Riwayat belum dapat dimuat. Coba muat ulang halaman.</p>;
+  }
 
   const refundById = new Map<string, number>();
   if (data?.length) {
