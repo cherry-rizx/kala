@@ -25,20 +25,32 @@ async function DaftarRiwayat() {
     return <p className="text-red-600">Riwayat belum dapat dimuat. Coba muat ulang halaman.</p>;
   }
 
+  // Kolom tambahan dibaca terpisah. Jika gagal, daftar tetap tampil, tetapi
+  // pelanggan diberi tahu bahwa nominal refund/sewa belum lengkap alih-alih
+  // diam-diam melihat Rp0.
+  let detailTidakLengkap = false;
   const refundById = new Map<string, number>();
   if (data?.length) {
-    const { data: refundRows } = await supabase
+    const { data: refundRows, error: errRefund } = await supabase
       .from("booking")
       .select("id, refund_jumlah")
       .in("id", data.map((booking) => booking.id));
+    if (errRefund) {
+      detailTidakLengkap = true;
+      console.error("Gagal memuat nominal refund riwayat:", errRefund.message);
+    }
     for (const item of refundRows ?? []) refundById.set(item.id, Number(item.refund_jumlah ?? 0));
   }
   const paketById = new Map<string, { jenis: "alat_satuan" | "tektok" | "rombongan" | "camp"; peserta: number; totalSewa: number }>();
   if (data?.length) {
-    const { data: paketRows } = await supabase
+    const { data: paketRows, error: errPaket } = await supabase
       .from("booking")
       .select("id, jenis_paket, jumlah_peserta, total_sewa")
       .in("id", data.map((booking) => booking.id));
+    if (errPaket) {
+      detailTidakLengkap = true;
+      console.error("Gagal memuat detail paket riwayat:", errPaket.message);
+    }
     for (const item of paketRows ?? []) {
       if (["alat_satuan", "tektok", "rombongan", "camp"].includes(item.jenis_paket)) {
         paketById.set(item.id, {
@@ -63,7 +75,16 @@ async function DaftarRiwayat() {
     jumlah_peserta: paketById.get(booking.id)?.peserta,
   }));
 
-  return <RiwayatList bookings={bookings} />;
+  return (
+    <>
+      {detailTidakLengkap && (
+        <p className="mt-6 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Sebagian detail (nominal sewa, paket, atau refund) belum dapat dimuat. Muat ulang halaman untuk mencoba lagi.
+        </p>
+      )}
+      <RiwayatList bookings={bookings} />
+    </>
+  );
 }
 
 export default function RiwayatPage() {

@@ -49,10 +49,11 @@ create policy "pelanggan lihat booking sendiri"
   on public.booking for select
   using (auth.uid() = pelanggan_id);
 
--- Pelanggan hanya bisa membuat booking atas namanya sendiri
-create policy "pelanggan buat booking sendiri"
-  on public.booking for insert
-  with check (auth.uid() = pelanggan_id);
+-- Sengaja TIDAK ada policy INSERT/UPDATE/DELETE untuk pelanggan.
+-- Booking hanya dibuat lewat RPC buat_booking_atomik (secret key) yang
+-- memeriksa stok dan selalu memulai dari status menunggu_bayar. Policy
+-- INSERT langsung dulu memungkinkan booking 'terkonfirmasi' tanpa bayar;
+-- database lama yang masih memilikinya dibersihkan migrasi-keamanan.sql.
 
 -- Semua orang yang login boleh membaca teks ketentuan
 create policy "baca ketentuan"

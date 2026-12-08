@@ -3,6 +3,36 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+type ErrorAuth = { code?: string; status?: number; name?: string; message: string };
+
+// Pesan dibuat umum untuk kredensial salah dan email terdaftar agar tidak
+// membocorkan akun mana yang ada, tetapi gangguan jaringan, batas percobaan,
+// dan error lain tetap dibedakan supaya pengguna tahu harus berbuat apa.
+function pesanErrorAuth(error: ErrorAuth, mode: "login" | "daftar"): string {
+  if (error.status === 429 || error.code?.startsWith("over_")) {
+    return "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.";
+  }
+  if (error.name === "AuthRetryableFetchError" || error.status === 0 || error.status === undefined) {
+    return "Tidak dapat menghubungi layanan login. Periksa koneksi, lalu coba lagi.";
+  }
+  if (mode === "login") {
+    if (error.code === "invalid_credentials" || error.code === "email_not_confirmed" || error.status === 400) {
+      return "Email atau password salah, atau akun belum dikonfirmasi.";
+    }
+    return "Login gagal karena gangguan layanan. Coba lagi beberapa saat lagi.";
+  }
+  if (error.code === "user_already_exists" || error.code === "email_exists") {
+    return "Pendaftaran tidak dapat diproses dengan email ini. Jika sudah punya akun, silakan login.";
+  }
+  if (error.code === "weak_password") {
+    return "Password terlalu lemah. Gunakan minimal 8 karakter dengan kombinasi huruf dan angka.";
+  }
+  if (error.code === "validation_failed" || error.code === "email_address_invalid") {
+    return "Email tidak valid. Periksa kembali alamat email Anda.";
+  }
+  return "Pendaftaran gagal karena gangguan layanan. Coba lagi beberapa saat lagi.";
+}
+
 export default function LoginPage() {
   const supabase = createClient();
   const [mode, setMode] = useState<"login" | "daftar">("login");
@@ -23,12 +53,7 @@ export default function LoginPage() {
           : await supabase.auth.signUp({ email: email.trim(), password });
 
       if (error) {
-        // Pesan login dibuat umum agar tidak membocorkan apakah email terdaftar.
-        setPesan(
-          mode === "login"
-            ? "Email atau password salah, atau akun belum dikonfirmasi."
-            : error.message
-        );
+        setPesan(pesanErrorAuth(error, mode));
         return;
       }
 

@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Paksa HTTPS (upgrade-insecure-requests + HSTS) hanya bila deploy memang
+// HTTPS. Gating pada NODE_ENV saja akan memutus `next start` yang dibuka
+// lewat http (mis. http://192.168.x.x:3000 dari HP di jaringan lokal):
+// browser menulis ulang aset /_next ke https yang tidak dilayani.
+const httpsSaja =
+  process.env.APP_URL?.trim().startsWith("https://") === true || process.env.VERCEL === "1";
+
 // Login berjalan di browser lewat supabase-js, jadi domain Supabase harus
 // diizinkan di connect-src. Pembayaran Midtrans memakai redirect halaman
 // penuh (bukan iframe/skrip), sehingga tidak perlu diizinkan di sini.
@@ -22,13 +29,13 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace(/^https:/, "wss:")}`.trim(),
+  // http -> ws, https -> wss (Realtime); juga berlaku untuk Supabase lokal.
+  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace(/^http/, "ws")}`.trim(),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  // Di dev (http://localhost) upgrade ke https justru memutus request.
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ...(httpsSaja ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
@@ -37,8 +44,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  // Hanya berlaku lewat HTTPS; browser mengabaikannya di http://localhost.
-  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  ...(httpsSaja
+    ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
+    : []),
 ];
 
 const nextConfig: NextConfig = {
