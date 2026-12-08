@@ -265,23 +265,43 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
   }
 }
 
-// Hanya menyinkronkan order milik pelanggan yang sedang membuka halaman,
-// agar satu kunjungan tidak memicu puluhan panggilan API untuk user lain.
-export async function sinkronkanBookingMenunggu(pelangganId: string) {
+// Halaman Snap paling lama berlaku 24 jam (default Midtrans), plus margin.
+const BATAS_SNAP_MATI_MS = 25 * 60 * 60 * 1000;
+
+// Cadangan bila webhook Midtrans tidak sampai (mis. server/ngrok mati).
+// Dengan pelangganId: hanya order milik pelanggan yang membuka Riwayat, agar
+// satu kunjungan tidak memicu puluhan panggilan API untuk user lain.
+// Tanpa pelangganId (dashboard admin): semua order, yang tertua dulu, supaya
+// pembayaran yang sudah masuk tetap tercatat walau pelanggannya tidak kembali.
+export async function sinkronkanBookingMenunggu(pelangganId?: string) {
   const admin = createAdminClient();
-  const { data: daftar, error } = await admin
+  let query = admin
     .from("booking_pembayaran")
-    .select("order_id, booking:booking_id!inner(pelanggan_id)")
-    .eq("booking.pelanggan_id", pelangganId)
-    .in("status", ["dibuat", "pending"])
-    .order("created_at", { ascending: false })
+    .select("order_id, created_at, booking:booking_id!inner(pelanggan_id)")
+    .in("status", ["dibuat", "pending"]);
+  if (pelangganId) query = query.eq("booking.pelanggan_id", pelangganId);
+  const { data: daftar, error } = await query
+    .order("created_at", { ascending: !pelangganId })
     .limit(20);
   if (error) return;
 
   await Promise.all(
     (daftar ?? []).map(async (pembayaran) => {
-      const status = await cekStatusMidtrans(pembayaran.order_id);
-      if (status) await terapkanStatusMidtrans(pembayaran.order_id, status);
+      const hasil = await cekStatusMidtransDetail(pembayaran.order_id);
+      if (hasil.jenis === "ada") {
+        await terapkanStatusMidtrans(pembayaran.order_id, hasil.status);
+        return;
+      }
+      // Tidak pernah ada transaksi dan halaman bayarnya sudah pasti mati
+      // (Snap berlaku paling lama 24 jam): tutup agar tidak dicek terus.
+      if (hasil.jenis === "tidak_ada"
+          && Date.now() - new Date(pembayaran.created_at).getTime() > BATAS_SNAP_MATI_MS) {
+        await admin
+          .from("booking_pembayaran")
+          .update({ status: "gagal", updated_at: new Date().toISOString() })
+          .eq("order_id", pembayaran.order_id)
+          .in("status", ["dibuat", "pending"]);
+      }
     })
   );
 }

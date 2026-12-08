@@ -4,6 +4,7 @@ import BadgeStatus from "@/components/badge-status";
 import { DAFTAR_STATUS, isBookingStatus, labelStatus } from "@/lib/booking/status";
 import { createAdminClient } from "@/lib/supabase/server";
 import { wajibAdmin } from "@/lib/auth/admin";
+import { sinkronkanBookingMenunggu } from "@/lib/midtrans/status";
 import TombolRefund from "./tombol-refund";
 import TombolLokasi from "./tombol-lokasi";
 import TombolKembali from "./tombol-kembali";
@@ -19,6 +20,8 @@ function ambilParam(nilai: string | string[] | undefined) {
 
 async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
   await wajibAdmin();
+  // Catat pembayaran yang webhook-nya tidak sampai sebelum daftar dimuat.
+  await sinkronkanBookingMenunggu();
   const params = await searchParams;
   const filterParam = ambilParam(params.status);
   const filter = filterParam === "perlu" || isBookingStatus(filterParam) ? filterParam : "semua";
