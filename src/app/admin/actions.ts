@@ -365,13 +365,17 @@ export async function konfirmasiPelunasanDenda(bookingId: string): Promise<Hasil
     .eq("jenis", "denda")
     .in("status", ["dibuat", "pending"]);
   const kolomMetodeAda = !errQris;
+  const belumDipakai: string[] = [];
   for (const percobaan of qrisAktif ?? []) {
     const cek = await cekStatusMidtransDetail(percobaan.order_id);
     if (cek.jenis === "gagal") {
       return { ok: false, error: "Status QRIS denda tidak bisa dipastikan ke Midtrans. Coba lagi sebentar." };
     }
     // "tidak_ada": halaman bayar belum dipakai, belum ada transaksi di Midtrans.
-    if (cek.jenis === "tidak_ada") continue;
+    if (cek.jenis === "tidak_ada") {
+      belumDipakai.push(percobaan.order_id);
+      continue;
+    }
 
     const st = cek.status.transaction_status;
     if (st === "settlement" || st === "capture") {
@@ -404,6 +408,16 @@ export async function konfirmasiPelunasanDenda(bookingId: string): Promise<Hasil
 
   if (errUpdate) return { ok: false, error: "Gagal menyimpan pelunasan denda" };
   if (!updated || updated.length === 0) return { ok: false, error: "Status sudah berubah, muat ulang halaman" };
+
+  // Percobaan QRIS yang belum dipakai tidak perlu disinkronkan lagi. Jika
+  // pelanggan tetap membayar lewat halaman lama, webhook menandainya perlu_refund.
+  if (belumDipakai.length) {
+    await admin
+      .from("booking_pembayaran")
+      .update({ status: "gagal", updated_at: sekarang })
+      .in("order_id", belumDipakai)
+      .in("status", ["dibuat", "pending"]);
+  }
   return { ok: true, denda: b.denda_jumlah };
 }
 

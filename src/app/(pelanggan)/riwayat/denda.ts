@@ -4,6 +4,11 @@ import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buatTransaksiSnap } from "@/lib/midtrans/snap";
 import { urlAplikasi } from "@/lib/app-url";
+import { cekStatusMidtransDetail, terapkanStatusMidtrans } from "@/lib/midtrans/status";
+
+// Halaman bayar QRIS denda berlaku 60 menit. Tanpa batas ini Snap memakai
+// default 24 jam dan link lama terus dipakai ulang setelah mati.
+const BATAS_BAYAR_DENDA_MENIT = 60;
 
 type HasilBayar = { ok: true; redirectUrl: string } | { ok: false; error: string };
 
@@ -30,7 +35,7 @@ export async function bayarDenda(bookingId: string): Promise<HasilBayar> {
   const cariPercobaanAktif = () =>
     admin
       .from("booking_pembayaran")
-      .select("status, redirect_url, created_at")
+      .select("order_id, status, redirect_url, created_at")
       .eq("booking_id", booking.id)
       .eq("jenis", "denda")
       .in("status", ["dibuat", "pending"])
@@ -45,10 +50,36 @@ export async function bayarDenda(bookingId: string): Promise<HasilBayar> {
     return { ok: false, error: "Pembayaran denda online belum tersedia. Silakan bayar tunai di toko." };
   }
   if (aktif) {
-    if (aktif.redirect_url) return { ok: true, redirectUrl: aktif.redirect_url };
     const umurMs = Date.now() - new Date(aktif.created_at).getTime();
-    if (aktif.status !== "dibuat" || umurMs < 10 * 60 * 1000) {
-      return { ok: false, error: "Transaksi sedang dibuat. Tunggu sebentar lalu coba lagi." };
+    if (!aktif.redirect_url) {
+      if (aktif.status !== "dibuat" || umurMs < 10 * 60 * 1000) {
+        return { ok: false, error: "Transaksi sedang dibuat. Tunggu sebentar lalu coba lagi." };
+      }
+    } else if (umurMs < (BATAS_BAYAR_DENDA_MENIT + 10) * 60 * 1000) {
+      return { ok: true, redirectUrl: aktif.redirect_url };
+    } else {
+      // Halaman bayar lama sudah kedaluwarsa. Pastikan statusnya ke Midtrans
+      // sebelum membuat yang baru, agar pelanggan tidak terkunci di link mati
+      // dan pembayaran yang ternyata sudah masuk tetap tercatat.
+      const cek = await cekStatusMidtransDetail(aktif.order_id);
+      if (cek.jenis === "gagal") {
+        return { ok: false, error: "Status pembayaran sebelumnya belum bisa dipastikan. Coba lagi sebentar." };
+      }
+      if (cek.jenis === "ada") {
+        await terapkanStatusMidtrans(aktif.order_id, cek.status);
+        const st = cek.status.transaction_status;
+        if (st === "pending") return { ok: true, redirectUrl: aktif.redirect_url };
+        if (st === "settlement" || st === "capture") {
+          return { ok: false, error: "Denda ini sudah dibayar. Muat ulang halaman." };
+        }
+      } else {
+        // Belum pernah ada transaksi (metode bayar tidak dipilih): tutup percobaan.
+        await admin
+          .from("booking_pembayaran")
+          .update({ status: "gagal", updated_at: new Date().toISOString() })
+          .eq("order_id", aktif.order_id)
+          .in("status", ["dibuat", "pending"]);
+      }
     }
   }
 
@@ -75,6 +106,7 @@ export async function bayarDenda(bookingId: string): Promise<HasilBayar> {
       email: user.email ?? "",
       idItem: "DENDA",
       namaItem: "Denda kerusakan KALA",
+      batasBayar: new Date(Date.now() + BATAS_BAYAR_DENDA_MENIT * 60 * 1000),
       finishUrl: (await urlAplikasi())?.concat("/riwayat") ?? null,
     });
 

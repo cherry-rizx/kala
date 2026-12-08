@@ -163,7 +163,7 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
           <p className="text-sm text-gray-600">
             Estimasi sewa barang bertarif: Rp{estimasiSewa.toLocaleString("id-ID")}
           </p>
-          {nilaiGantiBelumDiatur && <p className="text-sm text-amber-700">Nilai barang untuk perhitungan denda belum diisi; lengkapi harga barang pengganti di tabel alat.</p>}
+          {nilaiGantiBelumDiatur && <p className="text-sm text-amber-700">Harga barang belum diisi: denda persen tidak tersedia. Gunakan denda nominal Rp, atau lengkapi harga barang di menu Alat.</p>}
           {adaTarifBelumDiatur && <p className="text-sm text-amber-700">Ada barang paket yang tarifnya dikonfirmasi di toko.</p>}
           {b.status === "menunggu_bayar" && <TombolKonfirmasiPembayaran bookingId={b.id} />}
           {refund > 0 ? (

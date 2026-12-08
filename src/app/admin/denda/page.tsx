@@ -83,6 +83,8 @@ async function KontenDenda() {
     .reduce((jumlah, item) => jumlah + item.totalDenda, 0);
   const jumlahBelumLunas = baris.filter((item) => item.status === "menunggu_denda").length;
   const jumlahLunas = baris.filter((item) => item.status === "selesai").length;
+  // Denda nominal tidak punya persen; jangan ikut dihitung sebagai 0%.
+  const barisPersen = baris.filter((item) => item.items.some((i) => i.persen !== null));
   const rupiah = (jumlah: number) => `Rp${jumlah.toLocaleString("id-ID")}`;
 
   // Denda yang terbayar dua kali (QRIS masuk setelah sudah lunas) ditandai
@@ -136,11 +138,13 @@ async function KontenDenda() {
         <article className="rounded-2xl border border-stone-200 bg-white p-5">
           <p className="text-sm font-medium text-stone-600">Rata-rata kerusakan</p>
           <p className="mt-2 text-2xl font-extrabold tracking-tight text-stone-950">
-            {baris.length
-              ? `${Math.round(baris.reduce((jumlah, item) => jumlah + item.persen, 0) / baris.length)}%`
-              : "0%"}
+            {barisPersen.length
+              ? `${Math.round(barisPersen.reduce((jumlah, item) => jumlah + item.persen, 0) / barisPersen.length)}%`
+              : "–"}
           </p>
-          <p className="mt-1 text-xs text-stone-500">persentase per booking</p>
+          <p className="mt-1 text-xs text-stone-500">
+            {barisPersen.length} booking berdenda persen{baris.length > barisPersen.length ? ` · ${baris.length - barisPersen.length} nominal` : ""}
+          </p>
         </article>
       </section>
 
