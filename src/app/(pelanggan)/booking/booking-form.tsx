@@ -205,7 +205,7 @@ export default function BookingForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start">
+    <form onSubmit={handleSubmit} className={`mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start ${itemTerpilih.length > 0 ? "pb-24 lg:pb-0" : ""}`}>
       <div className="min-w-0 space-y-10">
         <section aria-labelledby="paket-heading">
           <div className="mb-4 flex items-end justify-between gap-4">
@@ -345,7 +345,7 @@ export default function BookingForm({
         )}
       </div>
 
-      <aside className="lg:sticky lg:top-6">
+      <aside id="ringkasan-booking" className="scroll-mt-4 lg:sticky lg:top-6">
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
           <div className="bg-emerald-950 px-5 py-4 text-white">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">RINGKASAN</p>
@@ -497,6 +497,28 @@ export default function BookingForm({
         </div>
         <p className="mt-3 text-center text-[11px] leading-5 text-stone-500">Total sewa adalah estimasi berdasarkan harga alat saat ini. Pembayaran sewa diselesaikan di toko.</p>
       </aside>
+
+      {/* Di HP ringkasan berada di bawah seluruh katalog; bar ini menempel di
+          bawah layar agar pelanggan tidak perlu scroll jauh untuk lanjut. */}
+      {itemTerpilih.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-stone-500">
+                {itemTerpilih.length} jenis dipilih{lamaSewa > 0 ? ` · ${lamaSewa} hari` : ""}
+              </p>
+              <p className="truncate text-sm font-bold text-stone-900">Estimasi {rupiah(estimasiTotal)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => document.getElementById("ringkasan-booking")?.scrollIntoView({ behavior: "smooth" })}
+              className="shrink-0 rounded-xl bg-emerald-950 px-4 py-2.5 text-sm font-bold text-white"
+            >
+              Lanjut ke ringkasan
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

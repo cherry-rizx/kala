@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Home() {
   return (
-    <main className="flex min-h-[70vh] flex-col items-center justify-center p-8 text-center">
+    <main className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-8 text-center sm:p-8">
       <h1 className="text-3xl font-bold">KALA</h1>
       <p className="mt-2 text-gray-600">Sewa alat pendakian</p>
       <p className="mt-4 max-w-md text-sm text-gray-600">

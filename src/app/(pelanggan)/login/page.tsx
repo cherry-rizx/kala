@@ -76,7 +76,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-8">
+    <main className="mx-auto w-full max-w-sm px-4 py-8 sm:px-0">
       <h1 className="text-2xl font-bold">
         {mode === "login" ? "Login" : "Daftar akun"}
       </h1>

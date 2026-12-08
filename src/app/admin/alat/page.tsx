@@ -52,8 +52,8 @@ async function DaftarAlat() {
         </p>
       )}
       <div className="mt-4 overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-        <table className="w-full min-w-[820px] text-left text-sm">
-          <thead className="bg-stone-100 text-xs uppercase tracking-wider text-stone-600">
+        <table className="w-full text-left text-sm max-sm:block sm:min-w-[820px]">
+          <thead className="bg-stone-100 text-xs uppercase tracking-wider text-stone-600 max-sm:hidden">
             <tr>
               <th className="px-4 py-3">Alat</th>
               <th className="px-4 py-3">Harga sewa</th>
@@ -63,7 +63,7 @@ async function DaftarAlat() {
               <th className="px-4 py-3" />
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {daftar.map((alat) => <BarisAlat key={alat.id} alat={alat} />)}
           </tbody>
         </table>

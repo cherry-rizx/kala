@@ -208,7 +208,7 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
 
 export default function AdminPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto max-w-2xl p-8">
+    <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:p-8">
       <h1 className="text-2xl font-bold">Dashboard Admin</h1>
       <p className="mt-2 text-sm text-gray-600">Riwayat semua booking dan antrian refund.</p>
       <Suspense fallback={<p className="mt-6 text-gray-600">Memuat...</p>}>

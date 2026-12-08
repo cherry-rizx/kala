@@ -89,7 +89,7 @@ async function DaftarRiwayat() {
 
 export default function RiwayatPage() {
   return (
-    <main className="mx-auto max-w-2xl p-8">
+    <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:p-8">
       <h1 className="text-2xl font-bold">Riwayat Booking</h1>
       <Suspense fallback={<p className="mt-6 text-gray-600">Memuat riwayat...</p>}>
         <DaftarRiwayat />

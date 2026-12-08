@@ -56,7 +56,7 @@ export default function TombolKembali({
   return (
     <div className="mt-3 flex flex-col gap-3">
       {items.map((item) => (
-        <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
+        <div key={item.id} className="flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <label htmlFor={`persen-${item.id}`}>
             {item.nama} × {item.jumlah}
             {item.hargaBarang > 0

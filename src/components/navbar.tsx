@@ -50,9 +50,10 @@ async function MenuNavbar() {
 
 export default function Navbar() {
   return (
-    <nav aria-label="Navigasi utama" className="flex items-center justify-between border-b px-8 py-4">
-      <Link href="/" className="text-xl font-bold">KALA</Link>
-      <div className="flex items-center gap-6 text-sm">
+    <nav aria-label="Navigasi utama" className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-8 sm:py-4">
+      <Link href="/" className="shrink-0 text-xl font-bold">KALA</Link>
+      {/* Di HP jarak antarmenu dirapatkan dan boleh turun baris agar tidak meluber. */}
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm sm:gap-x-6">
         <Suspense fallback={null}>
           <MenuNavbar />
         </Suspense>
