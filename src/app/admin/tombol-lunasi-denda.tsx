@@ -16,7 +16,7 @@ export default function TombolLunasiDenda({
   const [pesan, setPesan] = useState<string | null>(null);
 
   async function konfirmasi() {
-    if (!confirm(`Pastikan denda Rp${jumlahDenda.toLocaleString("id-ID")} sudah dibayar di lokasi. Tandai lunas?`)) {
+    if (!confirm(`Pastikan denda Rp${jumlahDenda.toLocaleString("id-ID")} sudah dibayar TUNAI di toko. Tandai lunas? (Jika pelanggan sudah bayar via QRIS, sistem akan menolak.)`)) {
       return;
     }
 
@@ -44,7 +44,7 @@ export default function TombolLunasiDenda({
         onClick={konfirmasi}
         className="w-fit rounded border px-3 py-1 text-sm disabled:opacity-50"
       >
-        {loading ? "Memproses..." : "Konfirmasi denda lunas"}
+        {loading ? "Memproses..." : "Konfirmasi denda lunas (tunai)"}
       </button>
       {pesan && <p className="text-sm text-red-600">{pesan}</p>}
     </div>

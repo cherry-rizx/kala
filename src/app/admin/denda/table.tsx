@@ -1,7 +1,9 @@
 type ItemDenda = {
   nama: string;
   jumlah: number;
-  hargaBarang: number;
+  dendaJumlah: number;
+  persen: number | null;
+  catatan: string | null;
 };
 
 export type BarisDenda = {
@@ -11,6 +13,7 @@ export type BarisDenda = {
   status: string;
   persen: number;
   totalDenda: number;
+  metode: string | null;
   items: ItemDenda[];
 };
 
@@ -53,7 +56,11 @@ export default function TabelDenda({ baris }: { baris: BarisDenda[] }) {
                       <li key={`${b.id}-${index}`} className="flex flex-wrap items-baseline gap-x-1 text-stone-800">
                         <span className="font-medium">{it.nama}</span>
                         <span className="text-stone-500">× {it.jumlah}</span>
-                        <span className="text-xs text-stone-500">({rupiah(it.hargaBarang)} / unit)</span>
+                        <span className="text-xs font-semibold text-stone-700">{rupiah(it.dendaJumlah)}</span>
+                        <span className="text-xs text-stone-500">
+                          {it.persen !== null ? `(rusak ${it.persen}%)` : "(nominal)"}
+                        </span>
+                        {it.catatan && <span className="basis-full text-xs italic text-stone-500">{it.catatan}</span>}
                       </li>
                     ))}
                   </ul>
@@ -72,7 +79,7 @@ export default function TabelDenda({ baris }: { baris: BarisDenda[] }) {
                       lunas ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"
                     }`}
                   >
-                    {lunas ? "Lunas" : "Belum lunas"}
+                    {lunas ? `Lunas${b.metode === "qris" ? " · QRIS" : b.metode === "tunai" ? " · Tunai" : ""}` : "Belum lunas"}
                   </span>
                 </td>
               </tr>

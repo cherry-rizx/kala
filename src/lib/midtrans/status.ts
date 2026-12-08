@@ -24,8 +24,16 @@ function parseWaktuMidtrans(nilai: string | undefined): number | null {
   return Number.isFinite(waktu) ? waktu : null;
 }
 
-export async function cekStatusMidtrans(orderId: string): Promise<StatusMidtrans | null> {
-  if (!midtransConfig.serverKey) return null;
+export type HasilCekMidtrans =
+  | { jenis: "ada"; status: StatusMidtrans }
+  // Order belum punya transaksi di Midtrans, mis. halaman Snap dibuka tetapi
+  // pelanggan belum memilih metode bayar.
+  | { jenis: "tidak_ada" }
+  // Status tidak bisa dipastikan (jaringan, timeout, konfigurasi).
+  | { jenis: "gagal" };
+
+export async function cekStatusMidtransDetail(orderId: string): Promise<HasilCekMidtrans> {
+  if (!midtransConfig.serverKey) return { jenis: "gagal" };
   const auth = Buffer.from(`${midtransConfig.serverKey}:`).toString("base64");
   try {
     const res = await fetch(`${BASE}/v2/${encodeURIComponent(orderId)}/status`, {
@@ -34,16 +42,23 @@ export async function cekStatusMidtrans(orderId: string): Promise<StatusMidtrans
       // Halaman riwayat menunggu pemanggilan ini; jangan biarkan menggantung.
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return null;
+    if (res.status === 404) return { jenis: "tidak_ada" };
+    if (!res.ok) return { jenis: "gagal" };
 
     const body = (await res.json()) as StatusMidtrans;
-    // Midtrans dapat membungkus order tidak ditemukan dalam HTTP 200.
-    if (body.status_code && String(body.status_code) !== "200") return null;
-    if (typeof body.transaction_status !== "string") return null;
-    return body;
+    // status_code di body bukan selalu "200": pending memakai "201", deny
+    // "202", expire "407". Order tidak ditemukan dibungkus "404" dalam HTTP 200.
+    if (String(body.status_code) === "404") return { jenis: "tidak_ada" };
+    if (typeof body.transaction_status !== "string") return { jenis: "gagal" };
+    return { jenis: "ada", status: body };
   } catch {
-    return null;
+    return { jenis: "gagal" };
   }
+}
+
+export async function cekStatusMidtrans(orderId: string): Promise<StatusMidtrans | null> {
+  const hasil = await cekStatusMidtransDetail(orderId);
+  return hasil.jenis === "ada" ? hasil.status : null;
 }
 
 // Menutup transaksi pending agar QR tidak bisa dibayar lagi, misalnya
@@ -67,12 +82,30 @@ export async function kedaluwarsakanTransaksiMidtrans(orderId: string): Promise<
 
 export async function terapkanStatusMidtrans(orderId: string, status: StatusMidtrans) {
   const admin = createAdminClient();
-  const { data: pembayaran } = await admin
+  // Kolom "jenis" baru ada setelah migrasi-denda.sql. Sebelum itu semua
+  // percobaan adalah uang booking, jadi jangan sampai webhook berhenti total.
+  const kolom = "order_id, booking_id, jumlah, status, transaction_status";
+  const hasilAwal = await admin
     .from("booking_pembayaran")
-    .select("order_id, booking_id, jumlah, status, transaction_status")
+    .select(`${kolom}, jenis`)
     .eq("order_id", orderId)
-    .maybeSingle();
+    .maybeSingle<{ order_id: string; booking_id: string; jumlah: number; status: string; transaction_status: string | null; jenis?: string }>();
+  let pembayaran = hasilAwal.data;
+  if (hasilAwal.error) {
+    // Hanya "kolom tidak ada" (42703) yang boleh jatuh ke mode lama. Error lain
+    // jangan sampai membuat pembayaran denda diproses sebagai uang booking.
+    if (hasilAwal.error.code !== "42703") {
+      console.error("Gagal memuat percobaan pembayaran:", hasilAwal.error.message);
+      return;
+    }
+    ({ data: pembayaran } = await admin
+      .from("booking_pembayaran")
+      .select(kolom)
+      .eq("order_id", orderId)
+      .maybeSingle());
+  }
   if (!pembayaran) return;
+  const jenisPembayaran = pembayaran.jenis ?? "booking";
   if (status.gross_amount !== undefined) {
     const nominalTransaksi = Number(status.gross_amount);
     if (!Number.isFinite(nominalTransaksi) || Math.round(nominalTransaksi) !== pembayaran.jumlah) return;
@@ -104,7 +137,7 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
   const statusSebelumnya = pembayaran.status as string;
   const sudahFinal = !["dibuat", "pending"].includes(statusSebelumnya);
   const sudahDibayar = ["berhasil", "refund", "partial_refund"].includes(statusSebelumnya);
-  if (statusPercobaan === "berhasil" && (statusSebelumnya === "refund" || statusSebelumnya === "partial_refund")) {
+  if (statusPercobaan === "berhasil" && ["refund", "partial_refund", "perlu_refund"].includes(statusSebelumnya)) {
     return;
   }
   if (!(statusPercobaan === "pending" && sudahFinal)) {
@@ -112,6 +145,32 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
       .from("booking_pembayaran")
       .update({ status: statusPercobaan, transaction_status: transactionStatus, updated_at: sekarang })
       .eq("order_id", orderId);
+  }
+
+  // Pembayaran denda punya alur sendiri: hanya settlement yang melunasi denda.
+  // Status lain (expire, refund, cancel) cukup dicatat pada percobaan di atas;
+  // logika uang booking di bawah tidak boleh menyentuh booking ini.
+  if (jenisPembayaran === "denda") {
+    if (transactionStatus === "settlement" || transactionStatus === "capture") {
+      const { data: dilunasi, error: errLunas } = await admin
+        .from("booking")
+        .update({ status: "selesai", denda_dibayar_via: "qris", denda_lunas_at: sekarang, updated_at: sekarang })
+        .eq("id", booking.id)
+        .eq("status", "menunggu_denda")
+        .select("id");
+      // Booking sudah tidak menunggu denda (mis. lebih dulu dilunasi tunai atau
+      // lewat QRIS lain) padahal order ini baru pertama kali tercatat dibayar:
+      // pelanggan membayar dua kali. Tandai agar admin me-refund-nya; notifikasi
+      // refund dari Midtrans nanti mengubah status ini menjadi "refund".
+      if (!errLunas && !dilunasi?.length && statusSebelumnya !== "berhasil") {
+        await admin
+          .from("booking_pembayaran")
+          .update({ status: "perlu_refund", updated_at: sekarang })
+          .eq("order_id", orderId);
+        console.error(`Denda booking ${booking.id} terbayar ganda lewat order ${orderId}; perlu refund.`);
+      }
+    }
+    return;
   }
 
   if (transactionStatus === "settlement" || transactionStatus === "capture") {

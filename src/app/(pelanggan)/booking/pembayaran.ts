@@ -2,21 +2,8 @@
 
 import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
-import { headers } from "next/headers";
 import { buatTransaksiSnap } from "@/lib/midtrans/snap";
-
-// APP_URL (mis. https://kala.vercel.app) diutamakan; tanpa itu dipakai host
-// request, termasuk domain ngrok saat pengembangan.
-async function urlAplikasi(): Promise<string | null> {
-  const dariEnv = process.env.APP_URL?.trim().replace(/\/+$/, "");
-  if (dariEnv) return dariEnv;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (!host) return null;
-  const lokal = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
-  const proto = h.get("x-forwarded-proto") ?? (lokal ? "http" : "https");
-  return `${proto}://${host}`;
-}
+import { urlAplikasi } from "@/lib/app-url";
 
 type HasilBayar = { ok: true; redirectUrl: string } | { ok: false; error: string };
 

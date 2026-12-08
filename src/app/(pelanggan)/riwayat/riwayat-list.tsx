@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { batalkanBooking } from "../booking/batal";
 import { bayarBooking } from "../booking/pembayaran";
+import { bayarDenda } from "./denda";
 import BadgeStatus from "@/components/badge-status";
 
 type Booking = {
@@ -19,7 +20,14 @@ type Booking = {
   total_sewa: number;
   items: { id: string; jumlah: number; nama: string }[];
   created_at: string;
+  denda_jumlah: number;
+  denda_dibayar_via: string | null;
+  denda_rincian: { id: string; nama: string; jumlah: number; persen: number | null; catatan: string | null }[];
 };
+
+function rupiah(n: number) {
+  return `Rp${n.toLocaleString("id-ID")}`;
+}
 
 function formatWaktuWIB(iso: string) {
   return new Date(iso).toLocaleString("id-ID", {
@@ -35,6 +43,24 @@ export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
+
+  async function handleBayarDenda(id: string) {
+    setLoadingId(id);
+    setPesan(null);
+    try {
+      const hasil = await bayarDenda(id);
+      if (!hasil.ok) {
+        setPesan(hasil.error);
+        router.refresh();
+        return;
+      }
+      window.location.assign(hasil.redirectUrl);
+    } catch {
+      setPesan("Pembayaran denda belum dapat dibuka. Silakan coba lagi.");
+    } finally {
+      setLoadingId(null);
+    }
+  }
 
   async function handleBayar(id: string) {
     setLoadingId(id);
@@ -121,6 +147,44 @@ export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
             <p className="mt-1 text-sm text-amber-800">
               Bayar uang booking sebelum {formatWaktuWIB(b.batas_bayar)} WIB, atau booking dibatalkan otomatis.
             </p>
+          )}
+          {b.denda_jumlah > 0 && (b.status === "menunggu_denda" || b.status === "selesai") && (
+            <div className={`mt-3 rounded-lg border p-3 text-sm ${b.status === "menunggu_denda" ? "border-rose-200 bg-rose-50" : "border-stone-200 bg-stone-50"}`}>
+              <p className="font-semibold text-stone-900">
+                Denda kerusakan {rupiah(b.denda_jumlah)}
+                {b.status === "selesai" && (
+                  <span className="ml-1 font-normal text-emerald-800">
+                    · lunas{b.denda_dibayar_via === "qris" ? " via QRIS" : b.denda_dibayar_via === "tunai" ? " tunai" : ""}
+                  </span>
+                )}
+              </p>
+              {b.denda_rincian.length > 0 && (
+                <ul className="mt-1 text-xs text-stone-700">
+                  {b.denda_rincian.map((r) => (
+                    <li key={r.id}>
+                      {r.nama}: {rupiah(r.jumlah)}
+                      {r.persen !== null ? ` (rusak ${r.persen}%)` : ""}
+                      {r.catatan ? ` · ${r.catatan}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {b.status === "menunggu_denda" && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleBayarDenda(b.id)}
+                    disabled={loadingId === b.id}
+                    className="mt-3 rounded border border-rose-700 bg-white px-3 py-1 text-rose-800 disabled:opacity-50"
+                  >
+                    {loadingId === b.id ? "Memproses..." : `Bayar denda ${rupiah(b.denda_jumlah)} via QRIS`}
+                  </button>
+                  <p className="mt-2 text-xs text-stone-600">
+                    Atau bayar tunai di toko; admin akan mengonfirmasi pelunasannya.
+                  </p>
+                </>
+              )}
+            </div>
           )}
           {Number(b.refund_jumlah) > 0 && (
             <p className="text-sm text-gray-600">

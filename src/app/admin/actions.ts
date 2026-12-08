@@ -2,7 +2,12 @@
 
 import { getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
-import { cekStatusMidtrans, terapkanStatusMidtrans } from "@/lib/midtrans/status";
+import {
+  cekStatusMidtrans,
+  cekStatusMidtransDetail,
+  kedaluwarsakanTransaksiMidtrans,
+  terapkanStatusMidtrans,
+} from "@/lib/midtrans/status";
 import { ajukanRefundMidtrans } from "@/lib/midtrans/refund";
 
 type Hasil =
@@ -275,15 +280,37 @@ export async function tandaiSedangDisewa(bookingId: string): Promise<Hasil> {
   return { ok: true };
 }
 
-type KerusakanItem = { bookingItemId: string; persenRusak: number };
+// Denda per alat: isi TEPAT SATU dari persenRusak (× harga barang) atau
+// nominalDenda (total Rp untuk alat itu), plus catatan kerusakan opsional.
+type KerusakanItem = {
+  bookingItemId: string;
+  persenRusak?: number;
+  nominalDenda?: number;
+  catatan?: string;
+};
+
+const NOMINAL_DENDA_MAKS = 100_000_000;
+const CATATAN_MAKS = 200;
+
+function kerusakanValid(item: KerusakanItem): boolean {
+  if (!item || typeof item.bookingItemId !== "string" || !UUID_RE.test(item.bookingItemId)) return false;
+  const adaPersen = item.persenRusak !== undefined && item.persenRusak !== null;
+  const adaNominal = item.nominalDenda !== undefined && item.nominalDenda !== null;
+  if (adaPersen === adaNominal) return false;
+  if (adaPersen && (!Number.isInteger(item.persenRusak) || item.persenRusak! < 0 || item.persenRusak! > 100)) return false;
+  if (adaNominal && (!Number.isInteger(item.nominalDenda) || item.nominalDenda! < 0 || item.nominalDenda! > NOMINAL_DENDA_MAKS)) return false;
+  if (item.catatan !== undefined && (typeof item.catatan !== "string" || item.catatan.trim().length > CATATAN_MAKS)) return false;
+  return true;
+}
 
 export async function kembalikanAlat(bookingId: string, kerusakan: KerusakanItem[]): Promise<Hasil> {
   if (!(await pastikanAdmin())) return { ok: false, error: "Hanya admin yang bisa melakukan aksi ini" };
-  if (!Array.isArray(kerusakan) || kerusakan.length === 0 || kerusakan.some(
-    (item) => !item || typeof item.bookingItemId !== "string" || !item.bookingItemId
-      || !Number.isInteger(item.persenRusak) || item.persenRusak < 0 || item.persenRusak > 100
-  )) {
-    return { ok: false, error: "Persentase kerusakan setiap alat harus bilangan bulat 0 sampai 100" };
+  if (typeof bookingId !== "string" || !UUID_RE.test(bookingId)) return { ok: false, error: "Booking tidak valid" };
+  if (!Array.isArray(kerusakan) || kerusakan.length === 0 || !kerusakan.every(kerusakanValid)) {
+    return {
+      ok: false,
+      error: "Isi denda setiap alat: persen 0–100 atau nominal Rp0–100 juta (bilangan bulat), catatan maksimal 200 karakter",
+    };
   }
 
   const admin = createAdminClient();
@@ -291,14 +318,19 @@ export async function kembalikanAlat(bookingId: string, kerusakan: KerusakanItem
     p_booking_id: bookingId,
     p_kerusakan: kerusakan.map((item) => ({
       booking_item_id: item.bookingItemId,
-      persen: item.persenRusak,
+      ...(item.nominalDenda !== undefined && item.nominalDenda !== null
+        ? { nominal: item.nominalDenda }
+        : { persen: item.persenRusak }),
+      ...(item.catatan?.trim() ? { catatan: item.catatan.trim() } : {}),
     })),
   });
 
   if (error) {
     if (error.message.includes("BOOKING_TIDAK_DITEMUKAN")) return { ok: false, error: "Booking tidak ditemukan" };
     if (error.message.includes("BOOKING_BUKAN_SEDANG_DISEWA")) return { ok: false, error: "Booking ini tidak sedang disewa" };
-    if (error.message.includes("KERUSAKAN_TIDAK_VALID")) return { ok: false, error: "Persentase kerusakan setiap alat harus bilangan bulat 0 sampai 100" };
+    if (error.message.includes("KERUSAKAN_TIDAK_VALID")) {
+      return { ok: false, error: "Data denda tidak valid. Jika memakai nominal atau catatan, pastikan migrasi-denda.sql sudah dijalankan." };
+    }
     if (error.message.includes("ITEM_KERUSAKAN_TIDAK_COCOK")) return { ok: false, error: "Daftar alat berubah. Muat ulang halaman." };
     return { ok: false, error: "Gagal menyimpan pengembalian" };
   }
@@ -323,9 +355,49 @@ export async function konfirmasiPelunasanDenda(bookingId: string): Promise<Hasil
     return { ok: false, error: "Nominal denda tidak valid" };
   }
 
+  // Pelanggan mungkin sudah membuka atau membayar QRIS denda. Pastikan dulu
+  // ke Midtrans agar denda tidak dibayar dua kali (tunai dan QRIS). Kalau
+  // status tidak bisa dipastikan, jangan tandai lunas tunai.
+  const { data: qrisAktif, error: errQris } = await admin
+    .from("booking_pembayaran")
+    .select("order_id")
+    .eq("booking_id", b.id)
+    .eq("jenis", "denda")
+    .in("status", ["dibuat", "pending"]);
+  const kolomMetodeAda = !errQris;
+  for (const percobaan of qrisAktif ?? []) {
+    const cek = await cekStatusMidtransDetail(percobaan.order_id);
+    if (cek.jenis === "gagal") {
+      return { ok: false, error: "Status QRIS denda tidak bisa dipastikan ke Midtrans. Coba lagi sebentar." };
+    }
+    // "tidak_ada": halaman bayar belum dipakai, belum ada transaksi di Midtrans.
+    if (cek.jenis === "tidak_ada") continue;
+
+    const st = cek.status.transaction_status;
+    if (st === "settlement" || st === "capture") {
+      await terapkanStatusMidtrans(percobaan.order_id, cek.status);
+      return { ok: false, error: "Denda ini sudah dibayar pelanggan via QRIS. Muat ulang halaman." };
+    }
+    if (st === "pending") {
+      // QR masih bisa dibayar: tutup dulu. Gagal menutup = risiko bayar dobel.
+      const ditutup = await kedaluwarsakanTransaksiMidtrans(percobaan.order_id);
+      if (!ditutup) {
+        return { ok: false, error: "QRIS denda yang masih aktif gagal ditutup. Coba lagi sebentar." };
+      }
+      continue;
+    }
+    // Sudah final (expire/deny/cancel): cukup catat statusnya.
+    await terapkanStatusMidtrans(percobaan.order_id, cek.status);
+  }
+
+  const sekarang = new Date().toISOString();
   const { data: updated, error: errUpdate } = await admin
     .from("booking")
-    .update({ status: "selesai", updated_at: new Date().toISOString() })
+    .update({
+      status: "selesai",
+      updated_at: sekarang,
+      ...(kolomMetodeAda ? { denda_dibayar_via: "tunai", denda_lunas_at: sekarang } : {}),
+    })
     .eq("id", b.id)
     .eq("status", "menunggu_denda")
     .select("id");

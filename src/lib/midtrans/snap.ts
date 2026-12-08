@@ -16,6 +16,9 @@ type ParamTransaksi = {
   batasBayar?: Date | null;
   // Halaman tujuan setelah pelanggan selesai di halaman pembayaran Midtrans.
   finishUrl?: string | null;
+  // Item yang tampil di halaman Midtrans; default uang booking.
+  idItem?: string;
+  namaItem?: string;
 };
 
 export async function buatTransaksiSnap(p: ParamTransaksi) {
@@ -29,7 +32,7 @@ export async function buatTransaksiSnap(p: ParamTransaksi) {
       email: p.email,
     },
     item_details: [
-      { id: "BOOKING", price: p.jumlah, quantity: 1, name: "Uang booking KALA" },
+      { id: p.idItem ?? "BOOKING", price: p.jumlah, quantity: 1, name: p.namaItem ?? "Uang booking KALA" },
     ],
     ...(p.batasBayar
       ? {
