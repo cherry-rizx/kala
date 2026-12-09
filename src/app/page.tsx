@@ -54,7 +54,7 @@ export default async function Home() {
       {/* Hero: foto di kanan memudar ke latar gelap di kiri tempat teks. */}
       <section className="relative overflow-hidden bg-[#232920]">
         <div className="absolute inset-y-0 right-0 w-full md:w-[72%]">
-          <Image src="/images/landing/hero.jpg" alt="" fill priority sizes="(min-width: 768px) 72vw, 100vw" className="object-cover object-right" />
+          <Image src="/images/landing/hero.jpg" alt="" fill fetchPriority="high" sizes="(min-width: 768px) 72vw, 100vw" className="object-cover object-right" />
           {/* Tepi kiri foto dilebur ke latar agar tidak ada garis potong. */}
           <div className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-[#232920] via-[#232920]/60 to-transparent" aria-hidden />
         </div>

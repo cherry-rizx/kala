@@ -97,7 +97,7 @@ export default function LoginPage() {
           src="/images/login-ilustrasi.jpg"
           alt="KALA Outdoor Rentals, Petualangan Tanpa Batas"
           fill
-          priority
+          fetchPriority="high"
           sizes="48vw"
           className="hidden object-cover md:block"
         />

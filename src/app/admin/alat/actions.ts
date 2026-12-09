@@ -70,6 +70,8 @@ export async function perbaruiAlat(alatId: string, input: InputAlat): Promise<Ha
     }
   }
 
+  // Harga/stok/status tampil di katalog publik beranda yang di-cache.
+  revalidatePath("/");
   return { ok: true, snapshotDiperbarui };
 }
 

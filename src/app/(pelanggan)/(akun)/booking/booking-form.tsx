@@ -86,6 +86,7 @@ function DetailAlat({ item, jumlahAwal, onSimpan, onTutup }: { item: AlatItem; j
               <button
                 type="button"
                 disabled={maks < 1}
+                autoFocus
                 onClick={() => { onSimpan(item.jenis_barang === "paket" ? 1 : jumlah); onTutup(); }}
                 className="rounded-xl bg-kala py-3 font-semibold text-white hover:bg-kala-tua disabled:opacity-40"
               >

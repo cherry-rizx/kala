@@ -75,7 +75,7 @@ async function IsiDashboard() {
       </div>
 
       <section className="relative mt-4 overflow-hidden rounded-3xl bg-[#232920]">
-        <Image src="/images/landing/hero.jpg" alt="" fill priority sizes="(min-width: 1024px) 900px, 100vw" className="object-cover" />
+        <Image src="/images/landing/hero.jpg" alt="" fill fetchPriority="high" sizes="(min-width: 1024px) 900px, 100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-transparent" aria-hidden />
         <div className="relative px-6 py-10 sm:px-10 sm:py-14">
           <h1 className="text-3xl font-extrabold text-white">Halo, {nama}! 👋</h1>

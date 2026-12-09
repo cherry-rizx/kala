@@ -73,7 +73,7 @@ export default function Navbar() {
     <nav aria-label="Navigasi utama" className="sticky top-0 z-30 border-b border-stone-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
         <Link href="/" className="shrink-0" aria-label="KALA Outdoor Rentals, ke beranda">
-          <Image src="/images/logo-kala.png" alt="KALA Outdoor Rentals" width={205} height={76} className="h-11 w-auto" priority />
+          <Image src="/images/logo-kala.png" alt="KALA Outdoor Rentals" width={205} height={76} className="h-11 w-auto" loading="eager" />
         </Link>
         <Suspense fallback={<div className="h-8" />}>
           <MenuNavbar />

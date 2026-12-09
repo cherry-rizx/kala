@@ -79,7 +79,7 @@ export default function Sidebar({ menu, judul }: { menu: ItemMenu[]; judul?: str
       {/* HP: bilah atas dengan menu yang bisa digeser. Desktop: sidebar penuh. */}
       <div className="flex items-center gap-3 px-4 py-3 md:flex-col md:px-6 md:py-8">
         <Link href="/" aria-label="KALA Outdoor Rentals, ke beranda" className="shrink-0 overflow-hidden rounded-md bg-[#fdf6e7] md:rounded-lg">
-          <Image src="/images/logo-kala-emblem.jpg" alt="KALA Outdoor Rentals" width={360} height={460} className="h-11 w-auto md:h-28" priority />
+          <Image src="/images/logo-kala-emblem.jpg" alt="KALA Outdoor Rentals" width={360} height={460} className="h-11 w-auto md:h-28" loading="eager" />
         </Link>
         {judul && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-kala-lime md:mt-1">{judul}</p>}
       </div>

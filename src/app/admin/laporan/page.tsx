@@ -17,11 +17,11 @@ async function IsiLaporan() {
   if (!data) return <p className="mt-6 text-red-600">Data laporan belum dapat dimuat.</p>;
 
   // Pendapatan per bulan (6 bulan terakhir, WIB) dari pembayaran berhasil.
-  const sekarang = new Date();
+  // Bulan berjalan menurut WIB (bukan UTC) agar tanggal 1 pagi tidak ikut bulan lalu.
+  const [tahunIni, bulanIni] = bulanWIB(new Date().toISOString()).split("-").map(Number);
   const bulan: string[] = [];
   for (let i = 5; i >= 0; i--) {
-    const d = new Date(Date.UTC(sekarang.getUTCFullYear(), sekarang.getUTCMonth() - i, 15));
-    bulan.push(d.toISOString().slice(0, 7));
+    bulan.push(new Date(Date.UTC(tahunIni, bulanIni - 1 - i, 15)).toISOString().slice(0, 7));
   }
   const perBulan = new Map(bulan.map((b) => [b, 0]));
   for (const p of data.pembayaran) {
