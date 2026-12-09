@@ -59,14 +59,11 @@ async function FormBooking() {
 
 export default function BookingPage() {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-stone-800 px-6 py-8 text-white shadow-lg sm:px-9 sm:py-10">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-emerald-200">KALA · SEWA ALAT PENDAKIAN</p>
-        <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Siapkan perlengkapan pendakianmu</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-emerald-50/85 sm:text-base">
-          Pilih perlengkapan yang dibutuhkan. Uang booking Rp20.000 dibayar online; pelunasan sewa dilakukan di toko.
-        </p>
-      </div>
+    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+      <h1 className="text-2xl font-bold text-stone-950 sm:text-3xl">Katalog Alat</h1>
+      <p className="mt-1 text-sm text-stone-600">
+        Pilih perlengkapan dan tanggal sewa. Uang booking Rp20.000 dibayar online; pelunasan sewa dilakukan di toko.
+      </p>
       <Suspense fallback={<p className="mt-6 text-gray-600">Memuat daftar alat...</p>}>
         <FormBooking />
       </Suspense>

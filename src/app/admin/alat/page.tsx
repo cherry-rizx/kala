@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { wajibAdmin } from "@/lib/auth/admin";
 import BarisAlat, { type DataAlat } from "./baris-alat";
+import TambahAlat from "./tambah-alat";
 
 const URUTAN_JENIS: Record<string, number> = { paket: 0, satuan: 1, add_on: 2 };
 
@@ -44,8 +45,11 @@ async function DaftarAlat() {
 
   const belumAdaHargaBarang = daftar.filter((a) => a.aktif && a.jenisBarang !== "add_on" && a.hargaBarang === 0).length;
 
+  const kategori = [...new Set(daftar.map((a) => a.kategori).filter((k): k is string => !!k))].sort();
+
   return (
     <>
+      <TambahAlat kategori={kategori} />
       {belumAdaHargaBarang > 0 && (
         <p className="mt-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {belumAdaHargaBarang} alat aktif belum punya harga barang, sehingga denda kerusakannya dihitung Rp0.
@@ -74,8 +78,8 @@ async function DaftarAlat() {
 
 export default function KelolaAlatPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="text-2xl font-bold">Kelola Alat</h1>
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
+      <h1 className="text-2xl font-bold text-stone-950">Kelola Alat</h1>
       <p className="mt-2 text-sm text-gray-600">
         Ubah harga sewa, harga barang (dasar denda kerusakan), stok, dan status tampil di katalog.
         Harga sewa baru hanya berlaku untuk booking berikutnya.

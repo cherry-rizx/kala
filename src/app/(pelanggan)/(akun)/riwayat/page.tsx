@@ -5,8 +5,11 @@ import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import RiwayatList from "./riwayat-list";
 import { sinkronkanBookingMenunggu } from "@/lib/midtrans/status";
 
-async function DaftarRiwayat() {
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
+
+async function DaftarRiwayat({ searchParams }: { searchParams: SearchParams }) {
   await connection();
+  const { tab } = await searchParams;
 
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -125,17 +128,18 @@ async function DaftarRiwayat() {
           Sebagian detail (nominal sewa, paket, refund, atau denda) belum dapat dimuat. Muat ulang halaman untuk mencoba lagi.
         </p>
       )}
-      <RiwayatList bookings={bookings} />
+      <RiwayatList bookings={bookings} tabAwal={typeof tab === "string" ? tab : undefined} />
     </>
   );
 }
 
-export default function RiwayatPage() {
+export default function RiwayatPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:p-8">
-      <h1 className="text-2xl font-bold">Riwayat Booking</h1>
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-8 lg:py-10">
+      <h1 className="text-2xl font-bold text-stone-950 sm:text-3xl">Riwayat Booking Saya</h1>
+      <p className="mt-1 text-sm text-stone-600">Lihat semua riwayat pemesanan kamu di sini.</p>
       <Suspense fallback={<p className="mt-6 text-gray-600">Memuat riwayat...</p>}>
-        <DaftarRiwayat />
+        <DaftarRiwayat searchParams={searchParams} />
       </Suspense>
     </main>
   );

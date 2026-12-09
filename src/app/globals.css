@@ -1,26 +1,25 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #121111;
-}
-
+/* Palet dari desain Figma KALA (diambil dari Landing Page). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-background: #ffffff;
+  --color-foreground: #121111;
+  --color-kala: #7a934d;        /* hijau zaitun: tombol, aksen utama */
+  --color-kala-tua: #5f7639;    /* hover / teks di atas latar terang */
+  --color-kala-muda: #eef2e6;   /* latar lembut, pill status */
+  --color-kala-lime: #c6ec7f;   /* pill label, tombol CTA di latar hijau */
+  --color-kala-daun: #8eca21;   /* sorotan teks (mis. "KALA", "Lebih Mudah?") */
+  --color-teks: #353d3c;        /* teks isi */
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #ede2e2;
-    --foreground: #111010;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }

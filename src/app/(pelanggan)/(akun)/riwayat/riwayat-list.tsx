@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { batalkanBooking } from "../booking/batal";
 import { bayarBooking } from "../booking/pembayaran";
 import { bayarDenda } from "./denda";
 import BadgeStatus from "@/components/badge-status";
+import { kodeBooking } from "@/lib/format";
 
 type Booking = {
   id: string;
@@ -39,8 +41,20 @@ function formatWaktuWIB(iso: string) {
   });
 }
 
-export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
+const TAB = [
+  { id: "semua", label: "Semua", status: null },
+  { id: "aktif", label: "Aktif", status: ["menunggu_bayar", "terkonfirmasi", "sedang_disewa", "menunggu_denda", "menunggu_refund"] },
+  { id: "selesai", label: "Selesai", status: ["selesai"] },
+  { id: "batal", label: "Dibatalkan", status: ["dibatalkan", "hangus"] },
+] as const;
+
+type IdTab = (typeof TAB)[number]["id"];
+
+export default function RiwayatList({ bookings, tabAwal }: { bookings: Booking[]; tabAwal?: string }) {
   const router = useRouter();
+  const [tab, setTab] = useState<IdTab>(TAB.some((t) => t.id === tabAwal) ? (tabAwal as IdTab) : "semua");
+  const statusTab = TAB.find((t) => t.id === tab)?.status ?? null;
+  const daftar = statusTab ? bookings.filter((b) => (statusTab as readonly string[]).includes(b.status)) : bookings;
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [pesan, setPesan] = useState<string | null>(null);
 
@@ -117,10 +131,37 @@ export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
 
   return (
     <div className="mt-6 flex flex-col gap-4">
-      {pesan && <p className="text-sm">{pesan}</p>}
-      {bookings.map((b) => (
-        <div key={b.id} className="rounded border p-4">
-          <p className="font-medium">{b.nama_pelanggan}</p>
+      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter status booking">
+        {TAB.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`shrink-0 rounded-full border px-6 py-1.5 text-sm font-semibold transition ${
+              tab === t.id ? "border-kala bg-kala text-white" : "border-stone-300 bg-white text-stone-900 hover:bg-stone-50"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {pesan && <p className="rounded-xl bg-kala-muda px-4 py-2.5 text-sm text-stone-900">{pesan}</p>}
+      {daftar.length === 0 && <p className="text-sm text-stone-500">Tidak ada booking pada tab ini.</p>}
+      {daftar.map((b) => (
+        <div key={b.id} className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#4f8a61] px-4 py-2.5 text-white">
+            <span className="text-sm font-bold">Kode booking {kodeBooking(b.id)}</span>
+            <span className="flex items-center gap-3 text-xs text-white/85">
+              Dibuat {formatWaktuWIB(b.created_at)} WIB
+              <Link href={`/riwayat/${b.id}`} className="rounded-full border border-white/80 px-3 py-0.5 font-semibold text-white hover:bg-white/15">
+                Detail
+              </Link>
+            </span>
+          </div>
+          <div className="p-4">
+          <p className="font-semibold text-stone-900">{b.nama_pelanggan}</p>
           {b.jenis_paket && b.jenis_paket !== "alat_satuan" && (
             <p className="text-sm text-gray-600">
               Paket {b.jenis_paket === "camp" ? "Camp" : b.jenis_paket === "rombongan" ? "Rombongan" : "Tektok"}
@@ -153,7 +194,7 @@ export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
               <p className="font-semibold text-stone-900">
                 Denda kerusakan {rupiah(b.denda_jumlah)}
                 {b.status === "selesai" && (
-                  <span className="ml-1 font-normal text-emerald-800">
+                  <span className="ml-1 font-normal text-kala-tua">
                     · lunas{b.denda_dibayar_via === "qris" ? " via QRIS" : b.denda_dibayar_via === "tunai" ? " tunai" : ""}
                   </span>
                 )}
@@ -175,7 +216,7 @@ export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
                     type="button"
                     onClick={() => handleBayarDenda(b.id)}
                     disabled={loadingId === b.id}
-                    className="mt-3 rounded border border-rose-700 bg-white px-3 py-1 text-rose-800 disabled:opacity-50"
+                    className="mt-3 rounded-full bg-[#1f4a33] px-4 py-1.5 text-sm font-semibold text-white hover:bg-kala-tua disabled:opacity-50"
                   >
                     {loadingId === b.id ? "Memproses..." : `Bayar denda ${rupiah(b.denda_jumlah)} via QRIS`}
                   </button>
@@ -196,7 +237,7 @@ export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
               type="button"
               onClick={() => handleBayar(b.id)}
               disabled={loadingId === b.id}
-              className="mr-2 mt-3 rounded border border-emerald-800 px-3 py-1 text-emerald-900 disabled:opacity-50"
+              className="mr-2 mt-3 rounded-full bg-kala px-4 py-1.5 text-sm font-semibold text-white hover:bg-kala-tua disabled:opacity-50"
             >
               {loadingId === b.id ? "Memproses..." : "Bayar uang booking"}
             </button>
@@ -206,11 +247,12 @@ export default function RiwayatList({ bookings }: { bookings: Booking[] }) {
               type="button"
               onClick={() => handleBatal(b.id, b.status)}
               disabled={loadingId === b.id}
-              className="mt-3 rounded border border-red-600 px-3 py-1 text-red-600 disabled:opacity-50"
+              className="mt-3 rounded-full border border-red-500 px-4 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
             >
               {loadingId === b.id ? "Memproses..." : "Batalkan booking"}
             </button>
           )}
+          </div>
         </div>
       ))}
     </div>

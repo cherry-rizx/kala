@@ -26,13 +26,13 @@ const LABEL_STATUS: Record<BookingStatus, string> = {
 
 const WARNA_STATUS: Record<BookingStatus, string> = {
   menunggu_bayar: "bg-amber-100 text-amber-900",
-  terkonfirmasi: "bg-emerald-100 text-emerald-900",
+  terkonfirmasi: "bg-kala-lime text-stone-900",
   menunggu_refund: "bg-orange-100 text-orange-900",
-  dibatalkan: "bg-stone-200 text-stone-700",
+  dibatalkan: "bg-white text-red-600 ring-1 ring-red-500",
   hangus: "bg-stone-200 text-stone-700",
   sedang_disewa: "bg-sky-100 text-sky-900",
   menunggu_denda: "bg-rose-100 text-rose-900",
-  selesai: "bg-emerald-50 text-emerald-800",
+  selesai: "bg-stone-200 text-stone-800",
 };
 
 export function isBookingStatus(nilai: unknown): nilai is BookingStatus {

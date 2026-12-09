@@ -114,7 +114,7 @@ export default function TombolKembali({
                     aria-checked={x.mode === mode}
                     disabled={mode === "persen" && !persenBisa}
                     onClick={() => ubah(item.id, { mode, nilai: "0" })}
-                    className={`rounded border px-2 py-1 text-xs disabled:opacity-40 ${x.mode === mode ? "border-emerald-900 bg-emerald-900 text-white" : "border-stone-300"}`}
+                    className={`rounded border px-2 py-1 text-xs disabled:opacity-40 ${x.mode === mode ? "border-kala-tua bg-kala-tua text-white" : "border-stone-300"}`}
                   >
                     {mode === "persen" ? "Persen" : "Nominal Rp"}
                   </button>

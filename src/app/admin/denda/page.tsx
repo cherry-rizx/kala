@@ -130,10 +130,10 @@ async function KontenDenda() {
           <p className="mt-2 text-2xl font-extrabold tracking-tight text-orange-950">{rupiah(totalBelumLunas)}</p>
           <p className="mt-1 text-xs text-orange-800">{jumlahBelumLunas} booking menunggu pembayaran</p>
         </article>
-        <article className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-          <p className="text-sm font-medium text-emerald-800">Sudah lunas</p>
-          <p className="mt-2 text-2xl font-extrabold tracking-tight text-emerald-950">{jumlahLunas}</p>
-          <p className="mt-1 text-xs text-emerald-800">booking selesai membayar denda</p>
+        <article className="rounded-2xl border border-kala-lime bg-kala-muda p-5">
+          <p className="text-sm font-medium text-kala-tua">Sudah lunas</p>
+          <p className="mt-2 text-2xl font-extrabold tracking-tight text-kala-tua">{jumlahLunas}</p>
+          <p className="mt-1 text-xs text-kala-tua">booking selesai membayar denda</p>
         </article>
         <article className="rounded-2xl border border-stone-200 bg-white p-5">
           <p className="text-sm font-medium text-stone-600">Rata-rata kerusakan</p>
@@ -166,17 +166,12 @@ async function KontenDenda() {
 
 export default function DendaPage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-950 via-stone-900 to-stone-800 px-6 py-7 text-white shadow-lg sm:px-8 sm:py-9">
-        <div className="absolute -right-10 -top-16 size-56 rounded-full bg-amber-400/10 blur-3xl" aria-hidden="true" />
-        <div className="relative max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-300">Operasional admin</p>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Riwayat denda</h1>
-          <p className="mt-3 text-sm leading-6 text-stone-300 sm:text-base">
-            Pantau denda kerusakan barang, nominal yang perlu ditagih, dan pembayaran yang sudah dicatat.
-          </p>
-        </div>
-      </header>
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
+      <h1 className="text-2xl font-bold text-stone-950">Denda</h1>
+      <p className="mt-1 text-sm text-stone-600">Konfirmasi kondisi alat yang dikembalikan pelanggan.</p>
+      <p className="mt-4 rounded-xl bg-[#4f8a61] px-4 py-3 text-sm font-medium text-white">
+        Pantau denda kerusakan barang, nominal yang perlu ditagih, dan pembayaran yang sudah dicatat.
+      </p>
 
       <Suspense fallback={<p className="mt-6 text-sm text-stone-600">Memuat riwayat denda...</p>}>
         <KontenDenda />

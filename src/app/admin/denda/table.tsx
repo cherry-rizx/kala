@@ -76,7 +76,7 @@ export default function TabelDenda({ baris }: { baris: BarisDenda[] }) {
                 <td className="px-5 py-4">
                   <span
                     className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      lunas ? "bg-emerald-100 text-emerald-800" : "bg-orange-100 text-orange-800"
+                      lunas ? "bg-kala-muda text-kala-tua" : "bg-orange-100 text-orange-800"
                     }`}
                   >
                     {lunas ? `Lunas${b.metode === "qris" ? " · QRIS" : b.metode === "tunai" ? " · Tunai" : ""}` : "Belum lunas"}

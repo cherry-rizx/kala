@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { fotoAlat } from "@/lib/foto-alat";
 import { buatBooking } from "./actions";
 import { bayarBooking } from "./pembayaran";
 
@@ -28,25 +30,105 @@ function rupiah(nilai: number) {
   return `Rp${nilai.toLocaleString("id-ID")}`;
 }
 
+function keteranganHarga(item: AlatItem) {
+  return item.skema_harga === "harian" ? "per unit / hari" : item.skema_harga === "sekali_sewa" ? `sekali sewa${item.durasi_hari ? ` · maks ${item.durasi_hari} hari` : ""}` : item.skema_harga === "paket" ? `${item.durasi_hari} hari · harga paket` : "beli putus · dibayar di toko";
+}
+
+function batasJumlah(item: AlatItem) {
+  return item.jenis_barang === "paket" ? 1 : item.stok_dikelola ? item.stok_total : 50;
+}
+
+// Panel detail alat (desain "Detail Alat"): foto besar, deskripsi, stok,
+// pengatur jumlah, lalu "Tambah ke Booking" mengisi keranjang yang sama.
+function DetailAlat({ item, jumlahAwal, onSimpan, onTutup }: { item: AlatItem; jumlahAwal: number; onSimpan: (jumlah: number) => void; onTutup: () => void }) {
+  const [jumlah, setJumlah] = useState(Math.max(1, jumlahAwal));
+  const maks = batasJumlah(item);
+  const foto = fotoAlat(item.nama);
+
+  useEffect(() => {
+    const tutup = (e: KeyboardEvent) => { if (e.key === "Escape") onTutup(); };
+    window.addEventListener("keydown", tutup);
+    return () => window.removeEventListener("keydown", tutup);
+  }, [onTutup]);
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6" onClick={onTutup}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="judul-detail-alat"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-8"
+      >
+        <div className="grid gap-6 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div className="relative aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.12)] ring-1 ring-stone-100">
+            {foto ? <Image src={foto} alt={item.nama} fill sizes="400px" className="object-contain p-6" /> : <div className="h-full bg-kala-muda/60" />}
+          </div>
+          <div className="flex flex-col">
+            <h2 id="judul-detail-alat" className="text-2xl font-bold text-stone-950">{item.nama}</h2>
+            <p className="mt-2 text-xl font-bold text-kala">
+              {rupiah(item.harga_sewa)}{item.skema_harga === "harian" ? " / hari" : ""}
+            </p>
+            <p className="text-xs text-stone-500">{keteranganHarga(item)}</p>
+            <h3 className="mt-5 font-bold text-stone-950">Deskripsi</h3>
+            <p className="mt-1 text-sm leading-6 text-stone-700">{item.deskripsi || "Deskripsi alat belum tersedia."}</p>
+            <p className="mt-4 text-sm font-bold text-stone-950">
+              Stok Tersedia: {item.stok_dikelola ? item.stok_total : "dicek di toko"}
+            </p>
+            {item.jenis_barang !== "paket" && (
+              <div className="mt-3 flex w-fit items-center rounded-lg border border-stone-300">
+                <button type="button" aria-label="Kurangi jumlah" onClick={() => setJumlah((j) => Math.max(1, j - 1))} disabled={jumlah <= 1} className="flex size-9 items-center justify-center text-xl font-bold disabled:opacity-30">−</button>
+                <span className="min-w-12 border-x border-stone-300 text-center font-semibold tabular-nums">{jumlah}</span>
+                <button type="button" aria-label="Tambah jumlah" onClick={() => setJumlah((j) => Math.min(maks, j + 1))} disabled={jumlah >= maks} className="flex size-9 items-center justify-center text-xl font-bold disabled:opacity-30">+</button>
+              </div>
+            )}
+            <div className="mt-6 flex flex-col gap-3 sm:mt-auto sm:pt-6">
+              <button
+                type="button"
+                disabled={maks < 1}
+                onClick={() => { onSimpan(item.jenis_barang === "paket" ? 1 : jumlah); onTutup(); }}
+                className="rounded-xl bg-kala py-3 font-semibold text-white hover:bg-kala-tua disabled:opacity-40"
+              >
+                {jumlahAwal > 0 ? "Perbarui Booking" : "Tambah ke Booking"}
+              </button>
+              <button type="button" onClick={onTutup} className="rounded-xl border border-stone-300 py-3 font-semibold text-stone-900 hover:bg-stone-50">
+                Kembali
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function KartuProduk({
   item,
   jumlah,
   onUbah,
+  onDetail,
 }: {
   item: AlatItem;
   jumlah: number;
   onUbah: (jumlah: number) => void;
+  onDetail: () => void;
 }) {
   const paket = item.jenis_barang === "paket";
+  const foto = fotoAlat(item.nama);
   return (
-    <article className={`group overflow-hidden rounded-2xl border bg-white transition hover:-translate-y-1 hover:shadow-lg ${jumlah > 0 ? "border-emerald-800 ring-1 ring-emerald-800" : "border-stone-200"}`}>
-      {/* Area foto barang: sengaja dikosongkan sampai foto asli tersedia. */}
-      <div className="relative h-36 bg-stone-100">
-        {jumlah > 0 && <span className="absolute right-3 top-3 rounded-full bg-emerald-900 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white">DIPILIH</span>}
-      </div>
+    <article className={`group overflow-hidden rounded-2xl border bg-white transition hover:-translate-y-1 hover:shadow-lg ${jumlah > 0 ? "border-kala-tua ring-1 ring-kala-tua" : "border-stone-200"}`}>
+      {/* Foto dari desain bila tersedia; alat tanpa foto cukup diberi pita tipis. */}
+      <button type="button" onClick={onDetail} aria-label={`Lihat detail ${item.nama}`} className={`relative block w-full ${foto ? "h-40 bg-white" : "h-10 bg-kala-muda/60"}`}>
+        {foto && (
+          <Image src={foto} alt={item.nama} fill sizes="(min-width: 1280px) 260px, (min-width: 640px) 45vw, 90vw" className="object-contain p-3" />
+        )}
+        {jumlah > 0 && <span className="absolute right-3 top-2.5 rounded-full bg-kala px-2.5 py-1 text-[10px] font-bold tracking-wide text-white">DIPILIH</span>}
+      </button>
       <div className="p-4">
         <div className="flex min-h-12 items-start justify-between gap-3">
-          <h3 className="font-bold leading-5 text-stone-900">{item.nama}</h3>
+          <h3 className="font-bold leading-5 text-stone-900">
+            <button type="button" onClick={onDetail} className="text-left hover:text-kala-tua hover:underline">{item.nama}</button>
+          </h3>
           <span className="shrink-0 rounded-full bg-stone-100 px-2 py-1 text-[10px] font-semibold text-stone-500">
             {item.stok_dikelola ? (item.stok_total > 0 ? `${item.stok_total} tersedia` : "Stok belum diatur") : "Stok toko"}
           </span>
@@ -58,20 +140,20 @@ function KartuProduk({
         </p>
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">
           <div>
-            <p className="text-lg font-extrabold tracking-tight text-emerald-950">{rupiah(item.harga_sewa)}</p>
+            <p className="text-lg font-extrabold tracking-tight text-kala-tua">{rupiah(item.harga_sewa)}</p>
             <p className="text-[11px] text-stone-500">
-              {item.skema_harga === "harian" ? "per unit / hari" : item.skema_harga === "sekali_sewa" ? `sekali sewa${item.durasi_hari ? ` · maks ${item.durasi_hari} hari` : ""}` : item.skema_harga === "paket" ? `${item.durasi_hari} hari · harga paket` : "beli putus · dibayar di toko"}
+              {keteranganHarga(item)}
             </p>
           </div>
           {paket ? (
-            <button type="button" onClick={() => onUbah(jumlah > 0 ? 0 : 1)} disabled={item.stok_total < 1} className={`rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opacity-40 ${jumlah > 0 ? "border border-stone-300 text-stone-700" : "bg-emerald-950 text-white hover:bg-emerald-800"}`}>
+            <button type="button" onClick={() => onUbah(jumlah > 0 ? 0 : 1)} disabled={item.stok_total < 1} className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opacity-40 ${jumlah > 0 ? "border border-stone-300 text-stone-700" : "bg-kala text-white hover:bg-kala-tua"}`}>
               {jumlah > 0 ? "Hapus paket" : "Pilih paket"}
             </button>
           ) : (
             <div className="flex items-center gap-2 rounded-xl border border-stone-200 p-1">
               <button type="button" aria-label={`Kurangi ${item.nama}`} onClick={() => onUbah(jumlah - 1)} disabled={jumlah <= 0} className="flex size-8 items-center justify-center rounded-lg text-lg font-semibold text-stone-600 transition hover:bg-stone-100 disabled:opacity-30">−</button>
               <span className="min-w-5 text-center text-sm font-bold tabular-nums">{jumlah}</span>
-              <button type="button" aria-label={`Tambah ${item.nama}`} onClick={() => onUbah(jumlah + 1)} disabled={item.stok_dikelola ? jumlah >= item.stok_total : jumlah >= 50} className="flex size-8 items-center justify-center rounded-lg bg-emerald-950 text-lg font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-30">+</button>
+              <button type="button" aria-label={`Tambah ${item.nama}`} onClick={() => onUbah(jumlah + 1)} disabled={item.stok_dikelola ? jumlah >= item.stok_total : jumlah >= 50} className="flex size-8 items-center justify-center rounded-lg bg-kala text-lg font-semibold text-white transition hover:bg-kala-tua disabled:opacity-30">+</button>
             </div>
           )}
         </div>
@@ -93,6 +175,9 @@ export default function BookingForm({
 }) {
   const [jumlahPeserta, setJumlahPeserta] = useState("1");
   const [cari, setCari] = useState("");
+  const [kategoriAktif, setKategoriAktif] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const itemDetail = detailId ? alat.find((item) => item.id === detailId) ?? null : null;
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
   const [namaPelanggan, setNamaPelanggan] = useState("");
@@ -113,10 +198,16 @@ export default function BookingForm({
   const pesertaMax = paketTerpilih?.maksimal_peserta ?? null;
   const paketRombonganBelumCukup = Boolean(paketTerpilih && (peserta < pesertaMin || (pesertaMax !== null && peserta > pesertaMax)));
 
+  const daftarKategori = useMemo(
+    () => [...new Set(alat.map((item) => item.kategori).filter((k): k is string => !!k))],
+    [alat]
+  );
   const alatTerfilter = useMemo(() => {
     const query = cari.trim().toLowerCase();
-    return alat.filter((item) => item.nama.toLowerCase().includes(query));
-  }, [alat, cari]);
+    return alat.filter((item) =>
+      item.nama.toLowerCase().includes(query) && (!kategoriAktif || item.kategori === kategoriAktif)
+    );
+  }, [alat, cari, kategoriAktif]);
 
   const itemTerpilih = alat
     .filter((item) => (jumlah[item.id] ?? 0) > 0)
@@ -207,10 +298,44 @@ export default function BookingForm({
   return (
     <form onSubmit={handleSubmit} className={`mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start ${itemTerpilih.length > 0 ? "pb-24 lg:pb-0" : ""}`}>
       <div className="min-w-0 space-y-10">
+        <div className="space-y-4">
+          <label className="flex items-center rounded-full border border-stone-300 bg-white pl-5 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/20">
+            <span className="sr-only">Cari alat</span>
+            <input
+              type="search"
+              value={cari}
+              onChange={(event) => setCari(event.target.value)}
+              placeholder="Cari alat..."
+              className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-stone-400"
+            />
+            <span aria-hidden className="m-1 flex size-9 shrink-0 items-center justify-center rounded-full border border-stone-300 text-stone-800">
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+            </span>
+          </label>
+          {daftarKategori.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter kategori">
+              {[null, ...daftarKategori].map((k) => (
+                <button
+                  key={k ?? "semua"}
+                  type="button"
+                  aria-pressed={kategoriAktif === k}
+                  onClick={() => setKategoriAktif(k)}
+                  className={`shrink-0 rounded-full border px-5 py-2 text-sm font-semibold transition ${
+                    kategoriAktif === k ? "border-kala-muda bg-kala-muda text-stone-900" : "border-stone-300 bg-white text-stone-800 hover:bg-stone-50"
+                  }`}
+                >
+                  {k ?? "Semua"}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {(!paketKatalogAktif || paketTerpilih || !(cari || kategoriAktif) || alatTerfilter.some((item) => item.jenis_barang === "paket")) && (
         <section aria-labelledby="paket-heading">
           <div className="mb-4 flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">KATALOG PAKET</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-kala-tua">KATALOG PAKET</p>
               <h2 id="paket-heading" className="mt-1 text-2xl font-bold tracking-tight">Pilih barang paketan</h2>
               <p className="mt-1 text-sm text-stone-500">Harga paket mengikuti daftar harga; stok paket dihitung terpisah dari barang satuan.</p>
             </div>
@@ -225,17 +350,17 @@ export default function BookingForm({
           ) : alatTerfilter.some((item) => item.jenis_barang === "paket") ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {alatTerfilter.filter((item) => item.jenis_barang === "paket").map((item) => (
-                <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onUbah={(nilai) => { ubahJumlah(item.id, nilai); setPesan(null); }} />
+                <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onDetail={() => setDetailId(item.id)} onUbah={(nilai) => { ubahJumlah(item.id, nilai); setPesan(null); }} />
               ))}
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-sm text-stone-500">
-              Produk paket belum ditambahkan ke katalog.
+              {cari || kategoriAktif ? "Tidak ada paket yang cocok dengan pencarian atau kategori ini." : "Produk paket belum ditambahkan ke katalog."}
             </div>
           )}
 
           {paketTerpilih && (
-            <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-emerald-50/70 p-4 sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div className="mt-4 rounded-2xl border border-kala-tua/10 bg-kala-muda/70 p-4 sm:flex sm:items-center sm:justify-between sm:gap-6">
               <div>
                 <label htmlFor="jumlah-peserta" className="block text-sm font-bold text-stone-900">
                   Jumlah pendaki untuk {paketTerpilih.nama}
@@ -257,7 +382,7 @@ export default function BookingForm({
                   step={1}
                   value={jumlahPeserta}
                   onChange={(event) => setJumlahPeserta(event.target.value)}
-                  className="w-28 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-center font-semibold outline-none focus:border-emerald-800 focus:ring-2 focus:ring-emerald-800/15"
+                  className="w-28 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-center font-semibold outline-none focus:border-kala-tua focus:ring-2 focus:ring-kala-tua/15"
                   required
                 />
                 <span className="text-sm text-stone-500">orang</span>
@@ -295,35 +420,25 @@ export default function BookingForm({
             </p>
           )}
         </section>
+        )}
 
         <section aria-labelledby="alat-heading">
           <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">KATALOG BARANG SATUAN</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-kala-tua">KATALOG BARANG SATUAN</p>
               <h2 id="alat-heading" className="mt-1 text-2xl font-bold tracking-tight">Pilih perlengkapan satuan</h2>
               <p className="mt-1 text-sm text-stone-500">Tambahkan barang satuan jika diperlukan bersama paket atau booking satuan.</p>
             </div>
-            <label className="relative block sm:w-64">
-              <span className="sr-only">Cari alat</span>
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" aria-hidden="true">⌕</span>
-              <input
-                type="search"
-                value={cari}
-                onChange={(event) => setCari(event.target.value)}
-                placeholder="Cari perlengkapan..."
-                className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none placeholder:text-stone-400 focus:border-emerald-800 focus:ring-2 focus:ring-emerald-800/10"
-              />
-            </label>
           </div>
 
           {alatTerfilter.filter((item) => item.jenis_barang === "satuan").length === 0 ? (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-sm text-stone-500">
-              Barang satuan dengan nama “{cari}” tidak ditemukan.
+              Tidak ada barang satuan yang cocok dengan pencarian atau kategori ini.
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {alatTerfilter.filter((item) => item.jenis_barang === "satuan").map((item) => (
-                <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onUbah={(nilai) => ubahJumlah(item.id, nilai)} />
+                <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onDetail={() => setDetailId(item.id)} onUbah={(nilai) => ubahJumlah(item.id, nilai)} />
               ))}
             </div>
           )}
@@ -332,13 +447,13 @@ export default function BookingForm({
         {alatTerfilter.some((item) => item.jenis_barang === "add_on") && (
           <section aria-labelledby="addon-heading">
             <div className="mb-4">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">TAMBAHAN BELI PUTUS</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-kala-tua">TAMBAHAN BELI PUTUS</p>
               <h2 id="addon-heading" className="mt-1 text-2xl font-bold tracking-tight">Add-on logistik</h2>
               <p className="mt-1 text-sm text-stone-500">Tambahan masuk ke booking dan dibayar di toko.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {alatTerfilter.filter((item) => item.jenis_barang === "add_on").map((item) => (
-                <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onUbah={(nilai) => ubahJumlah(item.id, nilai)} />
+                <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onDetail={() => setDetailId(item.id)} onUbah={(nilai) => ubahJumlah(item.id, nilai)} />
               ))}
             </div>
           </section>
@@ -347,9 +462,8 @@ export default function BookingForm({
 
       <aside id="ringkasan-booking" className="scroll-mt-4 lg:sticky lg:top-6">
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="bg-emerald-950 px-5 py-4 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">RINGKASAN</p>
-            <h2 className="mt-1 text-lg font-bold">Booking pendakian</h2>
+          <div className="bg-[#8db89c] px-5 py-4">
+            <h2 className="text-xl font-bold text-[#1f4a33]">Detail Pesanan</h2>
           </div>
 
           <div className="space-y-5 p-5">
@@ -371,7 +485,7 @@ export default function BookingForm({
                 onChange={(event) => setNamaPelanggan(event.target.value)}
                 placeholder="Nama lengkap"
                 required
-                className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-800 focus:ring-2 focus:ring-emerald-800/10"
+                className="w-full rounded-xl border border-stone-200 px-3 py-2.5 text-sm outline-none focus:border-kala-tua focus:ring-2 focus:ring-kala-tua/10"
               />
             </label>
 
@@ -387,7 +501,7 @@ export default function BookingForm({
                     if (tanggalSelesai < event.target.value) setTanggalSelesai(event.target.value);
                   }}
                   required
-                  className="w-full min-w-0 rounded-xl border border-stone-200 px-2 py-2.5 text-xs outline-none focus:border-emerald-800 focus:ring-2 focus:ring-emerald-800/10"
+                  className="w-full min-w-0 rounded-xl border border-stone-200 px-2 py-2.5 text-xs outline-none focus:border-kala-tua focus:ring-2 focus:ring-kala-tua/10"
                 />
               </label>
               <label className="block">
@@ -398,7 +512,7 @@ export default function BookingForm({
                   value={tanggalSelesai}
                   onChange={(event) => setTanggalSelesai(event.target.value)}
                   required
-                  className="w-full min-w-0 rounded-xl border border-stone-200 px-2 py-2.5 text-xs outline-none focus:border-emerald-800 focus:ring-2 focus:ring-emerald-800/10"
+                  className="w-full min-w-0 rounded-xl border border-stone-200 px-2 py-2.5 text-xs outline-none focus:border-kala-tua focus:ring-2 focus:ring-kala-tua/10"
                 />
               </label>
             </div>
@@ -464,7 +578,7 @@ export default function BookingForm({
                 type="checkbox"
                 checked={setujuKetentuan}
                 onChange={(event) => setSetujuKetentuan(event.target.checked)}
-                className="mt-0.5 size-4 accent-emerald-900"
+                className="mt-0.5 size-4 accent-kala-tua"
               />
               <span>Saya menyetujui ketentuan sewa, refund, dan denda.</span>
             </label>
@@ -472,7 +586,7 @@ export default function BookingForm({
             <button
               type="submit"
               disabled={loading || !ketentuan || itemTerpilih.length === 0 || !setujuKetentuan || paketRombonganBelumCukup || Boolean(paketTerpilih?.durasi_hari && lamaSewa > 0 && paketTerpilih.durasi_hari !== lamaSewa)}
-              className="w-full rounded-xl bg-emerald-950 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-45"
+              className="w-full rounded-xl bg-kala px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-kala-tua disabled:cursor-not-allowed disabled:opacity-45"
             >
               {loading ? "Memproses..." : bookingId ? "Buat booking baru" : "Lanjut booking · Rp20.000"}
             </button>
@@ -482,14 +596,14 @@ export default function BookingForm({
                 type="button"
                 onClick={handleBayar}
                 disabled={loading}
-                className="w-full rounded-xl border border-emerald-900 px-4 py-3 text-sm font-bold text-emerald-950 transition hover:bg-emerald-50 disabled:opacity-50"
+                className="w-full rounded-xl border border-kala-tua px-4 py-3 text-sm font-bold text-kala-tua transition hover:bg-kala-muda disabled:opacity-50"
               >
                 {loading ? "Membuka pembayaran..." : "Bayar uang booking sekarang"}
               </button>
             )}
 
             {pesan && (
-              <p role="status" className={`rounded-xl px-3 py-2.5 text-xs leading-5 ${pesan.tipe === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900"}`}>
+              <p role="status" className={`rounded-xl px-3 py-2.5 text-xs leading-5 ${pesan.tipe === "error" ? "bg-red-50 text-red-800" : "bg-kala-muda text-kala-tua"}`}>
                 {pesan.teks}
               </p>
             )}
@@ -512,12 +626,21 @@ export default function BookingForm({
             <button
               type="button"
               onClick={() => document.getElementById("ringkasan-booking")?.scrollIntoView({ behavior: "smooth" })}
-              className="shrink-0 rounded-xl bg-emerald-950 px-4 py-2.5 text-sm font-bold text-white"
+              className="shrink-0 rounded-xl bg-kala px-4 py-2.5 text-sm font-bold text-white"
             >
               Lanjut ke ringkasan
             </button>
           </div>
         </div>
+      )}
+      {itemDetail && (
+        <DetailAlat
+          key={itemDetail.id}
+          item={itemDetail}
+          jumlahAwal={jumlah[itemDetail.id] ?? 0}
+          onSimpan={(nilai) => { ubahJumlah(itemDetail.id, nilai); setPesan(null); }}
+          onTutup={() => setDetailId(null)}
+        />
       )}
     </form>
   );

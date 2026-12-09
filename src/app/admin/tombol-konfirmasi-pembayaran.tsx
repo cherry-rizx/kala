@@ -37,7 +37,7 @@ export default function TombolKonfirmasiPembayaran({ bookingId }: { bookingId: s
         type="button"
         disabled={loading}
         onClick={konfirmasi}
-        className="w-fit rounded border border-emerald-700 px-3 py-1 text-sm text-emerald-800 disabled:opacity-50"
+        className="w-fit rounded border border-kala-tua px-3 py-1 text-sm text-kala-tua disabled:opacity-50"
       >
         {loading ? "Memeriksa Midtrans..." : "Konfirmasi pembayaran"}
       </button>

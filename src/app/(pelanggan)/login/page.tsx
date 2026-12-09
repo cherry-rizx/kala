@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 type ErrorAuth = { code?: string; status?: number; name?: string; message: string };
@@ -38,11 +40,17 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "daftar">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [konfirmasi, setKonfirmasi] = useState("");
+  const [lihatPassword, setLihatPassword] = useState(false);
   const [pesan, setPesan] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === "daftar" && password !== konfirmasi) {
+      setPesan("Konfirmasi password tidak sama.");
+      return;
+    }
     setLoading(true);
     setPesan(null);
 
@@ -67,7 +75,7 @@ export default function LoginPage() {
       }
 
       const role = data.user.app_metadata?.role;
-      window.location.assign(role === "admin" ? "/admin" : "/booking");
+      window.location.assign(role === "admin" ? "/admin" : "/dashboard");
     } catch {
       setPesan("Tidak dapat menghubungi layanan login. Periksa koneksi, lalu coba lagi.");
     } finally {
@@ -75,48 +83,136 @@ export default function LoginPage() {
     }
   }
 
+  const gantiMode = () => {
+    setMode(mode === "login" ? "daftar" : "login");
+    setPesan(null);
+    setKonfirmasi("");
+  };
+
   return (
-    <main className="mx-auto w-full max-w-sm px-4 py-8 sm:px-0">
-      <h1 className="text-2xl font-bold">
-        {mode === "login" ? "Login" : "Daftar akun"}
-      </h1>
-
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className="rounded border p-2"
+    <main className="grid min-h-screen bg-white md:grid-cols-[minmax(0,47.5%)_1fr]">
+      {/* Ilustrasi KALA dari desain; di HP diringkas menjadi pita atas. */}
+      <Link href="/" aria-label="KALA Outdoor Rentals, ke beranda" className="relative flex justify-center overflow-hidden bg-[#fdf6e7] py-4 md:block md:py-0">
+        <Image
+          src="/images/login-ilustrasi.jpg"
+          alt="KALA Outdoor Rentals, Petualangan Tanpa Batas"
+          fill
+          priority
+          sizes="48vw"
+          className="hidden object-cover md:block"
         />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={mode === "daftar" ? 8 : undefined}
-          className="rounded border p-2"
-        />
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded bg-black p-2 text-white disabled:opacity-50"
-        >
-          {loading ? "Memproses..." : mode === "login" ? "Login" : "Daftar"}
-        </button>
-      </form>
+        <Image src="/images/logo-kala-emblem.jpg" alt="KALA Outdoor Rentals" width={360} height={460} className="h-32 w-auto md:hidden" />
+      </Link>
 
-      {pesan && <p className="mt-4 text-sm text-red-600">{pesan}</p>}
+      <div className="flex items-center justify-center px-6 py-10 sm:px-12">
+        <div className="w-full max-w-md">
+          <h1 className="text-3xl font-extrabold text-stone-950 sm:text-4xl">
+            {mode === "login" ? "Selamat Datang!" : "Buat Akun Baru"}
+          </h1>
+          <p className="mt-1 text-stone-800">
+            {mode === "login" ? "Login untuk melanjutkan perjalananmu" : "Mulai petualanganmu bersama KALA!"}
+          </p>
 
-      <button
-        type="button"
-        onClick={() => setMode(mode === "login" ? "daftar" : "login")}
-        className="mt-6 text-sm underline"
-      >
-        {mode === "login" ? "Belum punya akun? Daftar" : "Sudah punya akun? Login"}
-      </button>
+          <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
+            <label className="flex items-center gap-4 rounded-2xl border border-stone-400 px-5 py-4 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/30">
+              <IkonUser />
+              <span className="sr-only">Email</span>
+              <input
+                type="email"
+                placeholder="Email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="w-full bg-transparent text-base outline-none placeholder:font-light placeholder:text-stone-500"
+              />
+            </label>
+            <label className="flex items-center gap-4 rounded-2xl border border-stone-400 px-5 py-4 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/30">
+              <IkonKunci />
+              <span className="sr-only">Password</span>
+              <input
+                type={lihatPassword ? "text" : "password"}
+                placeholder="Password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={mode === "daftar" ? 8 : undefined}
+                className="w-full bg-transparent text-base outline-none placeholder:font-light placeholder:text-stone-500"
+              />
+              <button
+                type="button"
+                onClick={() => setLihatPassword((v) => !v)}
+                aria-label={lihatPassword ? "Sembunyikan password" : "Tampilkan password"}
+                className="shrink-0 text-stone-700 hover:text-stone-950"
+              >
+                <IkonMata terbuka={lihatPassword} />
+              </button>
+            </label>
+            {mode === "daftar" && (
+              <label className="flex items-center gap-4 rounded-2xl border border-stone-400 px-5 py-4 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/30">
+                <IkonKunci />
+                <span className="sr-only">Konfirmasi password</span>
+                <input
+                  type={lihatPassword ? "text" : "password"}
+                  placeholder="Konfirmasi Password"
+                  autoComplete="new-password"
+                  value={konfirmasi}
+                  onChange={(e) => setKonfirmasi(e.target.value)}
+                  required
+                  minLength={8}
+                  className="w-full bg-transparent text-base outline-none placeholder:font-light placeholder:text-stone-500"
+                />
+              </label>
+            )}
+
+            {pesan && <p role="alert" className="text-sm text-red-600">{pesan}</p>}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-4 rounded-2xl border border-kala-tua bg-[#5f7a3c] py-4 text-xl font-semibold text-white transition hover:bg-kala-tua disabled:opacity-50"
+            >
+              {loading ? "Memproses..." : mode === "login" ? "Login →" : "Daftar →"}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-stone-900">
+            {mode === "login" ? "Belum punya akun? " : "Sudah punya akun? "}
+            <button type="button" onClick={gantiMode} className="font-bold text-kala hover:text-kala-tua">
+              {mode === "login" ? "Daftar di sini" : "Login di sini"}
+            </button>
+          </p>
+        </div>
+      </div>
     </main>
+  );
+}
+
+function IkonUser() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-7 shrink-0 text-stone-800" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+    </svg>
+  );
+}
+
+function IkonKunci() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-7 shrink-0 text-stone-800" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <rect x="5" y="10" width="14" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+    </svg>
+  );
+}
+
+function IkonMata({ terbuka }: { terbuka: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {!terbuka && <path d="M4 20 20 4" />}
+    </svg>
   );
 }

@@ -107,7 +107,7 @@ export async function bayarDenda(bookingId: string): Promise<HasilBayar> {
       idItem: "DENDA",
       namaItem: "Denda kerusakan KALA",
       batasBayar: new Date(Date.now() + BATAS_BAYAR_DENDA_MENIT * 60 * 1000),
-      finishUrl: (await urlAplikasi())?.concat("/riwayat") ?? null,
+      finishUrl: (await urlAplikasi())?.concat("/pembayaran/selesai") ?? null,
     });
 
     await admin

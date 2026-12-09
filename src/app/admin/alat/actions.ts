@@ -1,6 +1,7 @@
 "use server";
 
 import { getCurrentUser } from "@/lib/supabase/session";
+import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -70,4 +71,62 @@ export async function perbaruiAlat(alatId: string, input: InputAlat): Promise<Ha
   }
 
   return { ok: true, snapshotDiperbarui };
+}
+
+export type InputAlatBaru = {
+  nama: string;
+  kategori: string;
+  skemaHarga: "harian" | "sekali_sewa";
+  durasiHari: number | null;
+  hargaSewa: number;
+  hargaBarang: number;
+  stokTotal: number;
+  deskripsi: string;
+};
+
+type HasilTambah = { ok: true } | { ok: false; error: string };
+
+// Menambah barang satuan baru ke katalog. Paket dan add-on tetap diatur
+// lewat migrasi daftar harga karena punya aturan peserta/varian sendiri.
+export async function tambahAlat(input: InputAlatBaru): Promise<HasilTambah> {
+  const user = await getCurrentUser();
+  if (!user || user.app_metadata?.role !== "admin") {
+    return { ok: false, error: "Hanya admin yang bisa melakukan aksi ini" };
+  }
+  if (!input || typeof input !== "object") return { ok: false, error: "Data alat tidak valid" };
+  const nama = typeof input.nama === "string" ? input.nama.trim() : "";
+  const kategori = typeof input.kategori === "string" ? input.kategori.trim() : "";
+  const deskripsi = typeof input.deskripsi === "string" ? input.deskripsi.trim() : "";
+  if (nama.length < 2 || nama.length > 120) return { ok: false, error: "Nama alat 2–120 karakter" };
+  if (kategori.length > 60) return { ok: false, error: "Kategori maksimal 60 karakter" };
+  if (deskripsi.length > 300) return { ok: false, error: "Deskripsi maksimal 300 karakter" };
+  if (input.skemaHarga !== "harian" && input.skemaHarga !== "sekali_sewa") return { ok: false, error: "Skema harga tidak valid" };
+  const durasi = input.skemaHarga === "sekali_sewa" ? input.durasiHari : null;
+  if (durasi !== null && !(Number.isInteger(durasi) && durasi >= 1 && durasi <= 30)) {
+    return { ok: false, error: "Durasi sekali sewa 1–30 hari" };
+  }
+  if (!angkaValid(input.hargaSewa, HARGA_MAKS)) return { ok: false, error: "Harga sewa harus bilangan bulat 0 sampai 100 juta" };
+  if (!angkaValid(input.hargaBarang, HARGA_MAKS)) return { ok: false, error: "Harga barang harus bilangan bulat 0 sampai 100 juta" };
+  if (!angkaValid(input.stokTotal, STOK_MAKS)) return { ok: false, error: "Stok harus bilangan bulat 0 sampai 10.000" };
+
+  const { error } = await createAdminClient().from("alat").insert({
+    nama,
+    kategori: kategori || null,
+    deskripsi: deskripsi || null,
+    jenis_barang: "satuan",
+    skema_harga: input.skemaHarga,
+    durasi_hari: durasi,
+    harga_sewa: input.hargaSewa,
+    harga_barang: input.hargaBarang,
+    stok_total: input.stokTotal,
+    stok_dikelola: true,
+    aktif: true,
+  });
+  if (error) {
+    console.error("Gagal menambah alat:", error.message);
+    return { ok: false, error: "Gagal menyimpan alat baru" };
+  }
+  // Beranda menyimpan katalog publik di cache; segarkan agar alat baru tampil.
+  revalidatePath("/");
+  return { ok: true };
 }

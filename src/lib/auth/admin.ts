@@ -12,6 +12,6 @@ export async function wajibAdmin() {
 
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.app_metadata?.role !== "admin") redirect("/booking");
+  if (user.app_metadata?.role !== "admin") redirect("/dashboard");
   return user;
 }

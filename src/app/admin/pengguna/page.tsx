@@ -1,0 +1,87 @@
+import { Suspense } from "react";
+import { wajibAdmin } from "@/lib/auth/admin";
+import { createAdminClient } from "@/lib/supabase/server";
+import { waktuWIB } from "@/lib/format";
+
+async function DaftarPengguna() {
+  await wajibAdmin();
+  const admin = createAdminClient();
+  const [{ data: akun, error }, { data: bookings }] = await Promise.all([
+    admin.auth.admin.listUsers({ page: 1, perPage: 500 }),
+    admin.from("booking").select("pelanggan_id"),
+  ]);
+  if (error) {
+    console.error("Gagal memuat pengguna:", error.message);
+    return <p className="mt-6 text-red-600">Daftar pengguna belum dapat dimuat.</p>;
+  }
+
+  const jumlahBooking = new Map<string, number>();
+  for (const b of bookings ?? []) jumlahBooking.set(b.pelanggan_id, (jumlahBooking.get(b.pelanggan_id) ?? 0) + 1);
+  const pengguna = [...akun.users].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const jumlahAdmin = pengguna.filter((u) => u.app_metadata?.role === "admin").length;
+
+  return (
+    <>
+      <section aria-label="Ringkasan pengguna" className="mt-6 grid gap-4 sm:grid-cols-3">
+        {[
+          { label: "Total akun", nilai: pengguna.length },
+          { label: "Pelanggan", nilai: pengguna.length - jumlahAdmin },
+          { label: "Admin", nilai: jumlahAdmin },
+        ].map((k) => (
+          <div key={k.label} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
+            <p className="text-sm text-stone-500">{k.label}</p>
+            <p className="mt-1 text-2xl font-bold text-stone-950">{k.nilai}</p>
+          </div>
+        ))}
+      </section>
+
+      <div className="mt-6 overflow-x-auto rounded-2xl bg-[#2f5f45] p-3 shadow-sm sm:p-4">
+        <h2 className="px-3 pb-2 pt-1 text-sm font-bold text-white">Daftar Akun</h2>
+        <table className="w-full min-w-[680px] text-left text-sm text-white">
+          <thead className="text-xs text-white/70">
+            <tr className="border-b border-white/15">
+              <th className="px-3 py-2 font-semibold">Email</th>
+              <th className="px-3 py-2 font-semibold">Peran</th>
+              <th className="px-3 py-2 font-semibold">Booking</th>
+              <th className="px-3 py-2 font-semibold">Terdaftar</th>
+              <th className="px-3 py-2 font-semibold">Login terakhir</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pengguna.map((u) => {
+              const isAdmin = u.app_metadata?.role === "admin";
+              return (
+                <tr key={u.id} className="border-b border-white/10 last:border-0">
+                  <td className="px-3 py-2.5 font-medium">{u.email ?? "-"}</td>
+                  <td className="px-3 py-2.5">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${isAdmin ? "bg-sky-200 text-sky-950" : "bg-kala-lime text-stone-900"}`}>
+                      {isAdmin ? "Admin" : "Pelanggan"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">{jumlahBooking.get(u.id) ?? 0}</td>
+                  <td className="px-3 py-2.5 text-white/80">{waktuWIB(u.created_at)}</td>
+                  <td className="px-3 py-2.5 text-white/80">{u.last_sign_in_at ? waktuWIB(u.last_sign_in_at) : "Belum pernah"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs text-stone-500">
+        Peran admin diatur di Supabase (app_metadata.role). Menghapus akun dilakukan dari dashboard Supabase agar riwayat booking tetap utuh.
+      </p>
+    </>
+  );
+}
+
+export default function PenggunaPage() {
+  return (
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
+      <h1 className="text-2xl font-bold text-stone-950">Pengguna</h1>
+      <p className="mt-1 text-sm text-stone-600">Kelola akun pelanggan dan admin.</p>
+      <Suspense fallback={<p className="mt-6 text-stone-600">Memuat pengguna...</p>}>
+        <DaftarPengguna />
+      </Suspense>
+    </main>
+  );
+}

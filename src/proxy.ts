@@ -31,7 +31,7 @@ export async function proxy(request: NextRequest) {
   // Pengguna yang sudah login tidak perlu melihat form login lagi.
   if (user && request.nextUrl.pathname === "/login") {
     const tujuan = request.nextUrl.clone();
-    tujuan.pathname = user.app_metadata?.role === "admin" ? "/admin" : "/booking";
+    tujuan.pathname = user.app_metadata?.role === "admin" ? "/admin" : "/dashboard";
     const redirect = NextResponse.redirect(tujuan);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;

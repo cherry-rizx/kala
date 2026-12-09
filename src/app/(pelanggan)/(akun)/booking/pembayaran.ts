@@ -73,7 +73,7 @@ export async function bayarBooking(bookingId: string): Promise<HasilBayar> {
       namaPelanggan: booking.nama_pelanggan,
       email: user.email ?? "",
       batasBayar: booking.batas_bayar ? new Date(booking.batas_bayar) : null,
-      finishUrl: (await urlAplikasi())?.concat("/riwayat") ?? null,
+      finishUrl: (await urlAplikasi())?.concat("/pembayaran/selesai") ?? null,
     });
 
     await admin
