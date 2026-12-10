@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { fotoAlat } from "@/lib/foto-alat";
+import { fotoAlat, galeriAlat } from "@/lib/foto-alat";
+import GaleriFoto from "@/components/galeri-foto";
 import { buatBooking } from "./actions";
 import { bayarBooking } from "./pembayaran";
 
@@ -43,7 +44,12 @@ function batasJumlah(item: AlatItem) {
 function DetailAlat({ item, jumlahAwal, onSimpan, onTutup }: { item: AlatItem; jumlahAwal: number; onSimpan: (jumlah: number) => void; onTutup: () => void }) {
   const [jumlah, setJumlah] = useState(Math.max(1, jumlahAwal));
   const maks = batasJumlah(item);
-  const foto = fotoAlat(item.nama);
+  const tombolUtama = useRef<HTMLButtonElement>(null);
+
+  // Fokus ke tombol utama tanpa menggulir panel (agar foto tetap terlihat di HP).
+  useEffect(() => {
+    tombolUtama.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     const tutup = (e: KeyboardEvent) => { if (e.key === "Escape") onTutup(); };
@@ -61,9 +67,7 @@ function DetailAlat({ item, jumlahAwal, onSimpan, onTutup }: { item: AlatItem; j
         className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-8"
       >
         <div className="grid gap-6 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div className="relative aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.12)] ring-1 ring-stone-100">
-            {foto ? <Image src={foto} alt={item.nama} fill sizes="400px" className="object-contain p-6" /> : <div className="h-full bg-kala-muda/60" />}
-          </div>
+          <GaleriFoto foto={galeriAlat(item.nama)} alt={item.nama} />
           <div className="flex flex-col">
             <h2 id="judul-detail-alat" className="text-2xl font-bold text-stone-950">{item.nama}</h2>
             <p className="mt-2 text-xl font-bold text-kala">
@@ -86,7 +90,7 @@ function DetailAlat({ item, jumlahAwal, onSimpan, onTutup }: { item: AlatItem; j
               <button
                 type="button"
                 disabled={maks < 1}
-                autoFocus
+                ref={tombolUtama}
                 onClick={() => { onSimpan(item.jenis_barang === "paket" ? 1 : jumlah); onTutup(); }}
                 className="rounded-xl bg-kala py-3 font-semibold text-white hover:bg-kala-tua disabled:opacity-40"
               >
