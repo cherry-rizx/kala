@@ -20,7 +20,7 @@ async function IsiProfil() {
   const nama = terakhir?.nama_pelanggan ?? user.email?.split("@")[0] ?? "Pendaki";
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-2">
+    <div className="mt-6 grid gap-6 @3xl:grid-cols-2">
       <section className="rounded-2xl bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.12)] ring-1 ring-stone-100">
         <div className="flex items-center gap-4">
           <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-kala text-2xl font-bold uppercase text-white">{nama.charAt(0)}</span>

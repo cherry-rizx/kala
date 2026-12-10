@@ -49,7 +49,7 @@ async function IsiDashboard() {
         </div>
       </section>
 
-      <section aria-label="Ringkasan" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Ringkasan" className="mt-6 grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
         <Statistik label="Total Booking" nilai={String(bookings.length)} ikon={ikon("M3 5h18v16H3zM16 3v4M8 3v4M3 10h18")} />
         <Statistik label="Perlu Tindakan" nilai={String(perlu)} ikon={ikon("M12 8v5M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z")} />
         <Statistik label="Booking Aktif" nilai={String(aktif)} ikon={ikon("m5 12.5 4.5 4.5L19 7.5")} />
@@ -64,7 +64,20 @@ async function IsiDashboard() {
         {terbaru.length === 0 ? (
           <p className="mt-4 text-sm text-stone-500">Belum ada booking.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
+          <>
+          {/* HP: daftar ringkas. */}
+          <ul className="mt-4 divide-y divide-stone-100 @2xl:hidden">
+            {terbaru.map((b) => (
+              <li key={b.id} className="flex items-start justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-stone-900">{b.nama_pelanggan}</p>
+                  <p className="text-xs text-stone-500">{kodeBooking(b.id)} · {tanggalID(b.tanggal_mulai)} – {tanggalID(b.tanggal_selesai)}</p>
+                </div>
+                <BadgeStatus status={b.status} />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 overflow-x-auto @max-2xl:hidden">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="text-xs text-stone-500">
                 <tr className="border-b border-stone-200">
@@ -86,6 +99,7 @@ async function IsiDashboard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </>

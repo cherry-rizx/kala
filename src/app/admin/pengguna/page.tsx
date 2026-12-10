@@ -22,7 +22,7 @@ async function DaftarPengguna() {
 
   return (
     <>
-      <section aria-label="Ringkasan pengguna" className="mt-6 grid gap-4 sm:grid-cols-3">
+      <section aria-label="Ringkasan pengguna" className="mt-6 grid gap-4 @2xl:grid-cols-3">
         {[
           { label: "Total akun", nilai: pengguna.length },
           { label: "Pelanggan", nilai: pengguna.length - jumlahAdmin },
@@ -37,7 +37,27 @@ async function DaftarPengguna() {
 
       <div className="mt-6 overflow-x-auto rounded-2xl bg-[#2f5f45] p-3 shadow-sm sm:p-4">
         <h2 className="px-3 pb-2 pt-1 text-sm font-bold text-white">Daftar Akun</h2>
-        <table className="w-full min-w-[680px] text-left text-sm text-white">
+        {/* HP: kartu per akun. */}
+        <ul className="flex flex-col gap-2 @4xl:hidden">
+          {pengguna.map((u) => {
+            const isAdmin = u.app_metadata?.role === "admin";
+            return (
+              <li key={u.id} className="rounded-xl bg-white p-3 text-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 break-all font-semibold text-stone-900">{u.email ?? "-"}</p>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${isAdmin ? "bg-sky-200 text-sky-950" : "bg-kala-lime text-stone-900"}`}>
+                    {isAdmin ? "Admin" : "Pelanggan"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-stone-600">
+                  {jumlahBooking.get(u.id) ?? 0} booking · daftar {waktuWIB(u.created_at)}
+                </p>
+                <p className="text-xs text-stone-500">Login terakhir: {u.last_sign_in_at ? waktuWIB(u.last_sign_in_at) : "belum pernah"}</p>
+              </li>
+            );
+          })}
+        </ul>
+        <table className="w-full min-w-[680px] text-left text-sm text-white @max-4xl:hidden">
           <thead className="text-xs text-white/70">
             <tr className="border-b border-white/15">
               <th className="px-3 py-2 font-semibold">Email</th>

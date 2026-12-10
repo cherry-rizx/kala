@@ -297,8 +297,8 @@ export default function BookingForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className={`mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start ${itemTerpilih.length > 0 ? "pb-24 lg:pb-0" : ""}`}>
-      <div className="min-w-0 space-y-10">
+    <form onSubmit={handleSubmit} className={`mt-8 grid gap-8 @5xl:grid-cols-[minmax(0,1fr)_340px] @5xl:items-start ${itemTerpilih.length > 0 ? "pb-24 @5xl:pb-0" : ""}`}>
+      <div className="@container min-w-0 space-y-10">
         <div className="space-y-4">
           <label className="flex items-center rounded-full border border-stone-300 bg-white pl-5 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/20">
             <span className="sr-only">Cari alat</span>
@@ -349,7 +349,7 @@ export default function BookingForm({
               di Supabase.
             </div>
           ) : alatTerfilter.some((item) => item.jenis_barang === "paket") ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
               {alatTerfilter.filter((item) => item.jenis_barang === "paket").map((item) => (
                 <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onDetail={() => setDetailId(item.id)} onUbah={(nilai) => { ubahJumlah(item.id, nilai); setPesan(null); }} />
               ))}
@@ -437,7 +437,7 @@ export default function BookingForm({
               Tidak ada barang satuan yang cocok dengan pencarian atau kategori ini.
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
               {alatTerfilter.filter((item) => item.jenis_barang === "satuan").map((item) => (
                 <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onDetail={() => setDetailId(item.id)} onUbah={(nilai) => ubahJumlah(item.id, nilai)} />
               ))}
@@ -452,7 +452,7 @@ export default function BookingForm({
               <h2 id="addon-heading" className="mt-1 text-2xl font-bold tracking-tight">Add-on logistik</h2>
               <p className="mt-1 text-sm text-stone-500">Tambahan masuk ke booking dan dibayar di toko.</p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-3">
               {alatTerfilter.filter((item) => item.jenis_barang === "add_on").map((item) => (
                 <KartuProduk key={item.id} item={item} jumlah={jumlah[item.id] ?? 0} onDetail={() => setDetailId(item.id)} onUbah={(nilai) => ubahJumlah(item.id, nilai)} />
               ))}
@@ -461,7 +461,7 @@ export default function BookingForm({
         )}
       </div>
 
-      <aside id="ringkasan-booking" className="scroll-mt-4 lg:sticky lg:top-6">
+      <aside id="ringkasan-booking" className="scroll-mt-20 @5xl:sticky @5xl:top-6">
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
           <div className="bg-[#8db89c] px-5 py-4">
             <h2 className="text-xl font-bold text-[#1f4a33]">Detail Pesanan</h2>
@@ -616,7 +616,7 @@ export default function BookingForm({
       {/* Di HP ringkasan berada di bawah seluruh katalog; bar ini menempel di
           bawah layar agar pelanggan tidak perlu scroll jauh untuk lanjut. */}
       {itemTerpilih.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white/95 px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur @5xl:hidden">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs text-stone-500">

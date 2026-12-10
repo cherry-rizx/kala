@@ -119,7 +119,7 @@ async function KontenDenda() {
           </ul>
         </section>
       )}
-      <section aria-label="Ringkasan denda" className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Ringkasan denda" className="mt-5 grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-4">
         <article className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
           <p className="text-sm font-medium text-amber-800">Total denda tercatat</p>
           <p className="mt-2 text-2xl font-extrabold tracking-tight text-amber-950">{rupiah(totalDenda)}</p>

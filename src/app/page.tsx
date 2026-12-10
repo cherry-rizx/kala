@@ -63,8 +63,8 @@ export default async function Home() {
           <span className="inline-block rounded-full border-2 border-kala/80 px-6 py-2 text-sm font-medium text-white sm:px-10">
             Rental Alat Outdoor Terpercaya
           </span>
-          <h1 className="mt-6 max-w-xl text-4xl font-extrabold leading-tight text-white sm:text-5xl">
-            Siap Jelajahi Alam Dengan <span className="text-kala">Lebih Mudah?</span>
+          <h1 className="mt-6 max-w-xl text-[2rem] font-extrabold leading-tight text-white sm:text-5xl">
+            Siap Jelajahi Alam Dengan <span className="text-kala-lime md:text-kala">Lebih Mudah?</span>
           </h1>
           <p className="mt-4 max-w-md text-sm font-medium text-white/90 sm:text-base">
             Sewa perlengkapan gunung &amp; camping berkualitas di KALA, teman terbaik setiap petualanganmu!
@@ -84,10 +84,10 @@ export default async function Home() {
           {KEUNGGULAN.map(({ teks, ikon }, i) => (
             <li
               key={teks}
-              className={`flex items-center justify-center gap-3 px-3 text-sm font-semibold text-stone-900 lg:text-base ${i > 0 ? "lg:border-l-2 lg:border-kala/40" : ""} ${i % 2 === 1 ? "max-lg:border-l-2 max-lg:border-kala/40" : ""}`}
+              className={`flex flex-col items-center justify-center gap-2 px-2 text-center text-xs font-semibold text-stone-900 sm:flex-row sm:gap-3 sm:px-3 sm:text-left sm:text-sm lg:text-base ${i > 0 ? "lg:border-l-2 lg:border-kala/40" : ""} ${i % 2 === 1 ? "max-lg:border-l-2 max-lg:border-kala/40" : ""}`}
             >
               <svg aria-hidden viewBox="0 0 24 24" className="size-8 shrink-0 fill-stone-900 max-sm:size-6">{ikon}</svg>
-              <span className="max-w-40">{teks}</span>
+              <span className="sm:max-w-40">{teks}</span>
             </li>
           ))}
         </ul>
@@ -138,7 +138,7 @@ export default async function Home() {
                 </span>
                 <Link
                   href="/booking"
-                  className="mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-kala px-4 py-2 text-xs font-semibold text-white hover:bg-kala-tua sm:px-6 sm:text-sm"
+                  className="mt-auto inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-kala px-3 py-2 text-xs font-semibold text-white hover:bg-kala-tua max-sm:w-full sm:w-fit sm:px-6 sm:text-sm"
                 >
                   Sewa Sekarang <span aria-hidden>→</span>
                 </Link>

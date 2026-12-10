@@ -49,7 +49,7 @@ async function DaftarPembayaran({ searchParams }: { searchParams: SearchParams }
 
   return (
     <>
-      <section aria-label="Ringkasan pembayaran" className="mt-6 grid gap-4 sm:grid-cols-3">
+      <section aria-label="Ringkasan pembayaran" className="mt-6 grid gap-4 @3xl:grid-cols-3">
         {[
           { label: "Pendapatan online", nilai: rupiah(data.pendapatanBooking + data.dendaQris), sub: "uang booking + denda QRIS" },
           { label: "Menunggu pembayaran", nilai: String(menunggu.length), sub: rupiah(menunggu.reduce((t, p) => t + Number(p.jumlah), 0)) },
@@ -80,7 +80,29 @@ async function DaftarPembayaran({ searchParams }: { searchParams: SearchParams }
         {daftar.length === 0 ? (
           <p className="p-4 text-sm text-white/85">Tidak ada transaksi pada filter ini.</p>
         ) : (
-          <table className="w-full min-w-[720px] text-left text-sm text-white">
+          <>
+          {/* HP: kartu per transaksi. */}
+          <ul className="flex flex-col gap-2 @4xl:hidden">
+            {daftar.map((p) => {
+              const st = LABEL_STATUS[p.status] ?? { label: p.status, warna: "bg-stone-200 text-stone-700" };
+              return (
+                <li key={p.order_id} className="rounded-xl bg-white p-3 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-stone-900">{namaPerBooking.get(p.booking_id) ?? "-"}</p>
+                      <p className="font-mono text-xs text-stone-500">{kodeBooking(p.booking_id)} · {(p.jenis ?? "booking") === "denda" ? "Denda" : "Uang booking"}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.warna}`}>{st.label}</span>
+                  </div>
+                  <div className="mt-2 flex justify-between text-xs text-stone-600">
+                    <span>{waktuWIB(p.updated_at)}</span>
+                    <span className="text-sm font-bold text-stone-950">{rupiah(Number(p.jumlah))}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <table className="w-full min-w-[720px] text-left text-sm text-white @max-4xl:hidden">
             <thead className="text-xs text-white/70">
               <tr className="border-b border-white/15">
                 <th className="px-3 py-2 font-semibold">Kode Booking</th>
@@ -107,6 +129,7 @@ async function DaftarPembayaran({ searchParams }: { searchParams: SearchParams }
               })}
             </tbody>
           </table>
+          </>
         )}
       </div>
       <p className="mt-3 text-xs text-stone-500">

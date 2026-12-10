@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getCurrentUser } from "@/lib/supabase/session";
 import { logout } from "@/app/auth-actions";
 import NavLink from "./nav-link";
+import MenuMobile from "./menu-mobile";
 
 const MENU_TAMU = [
   { href: "/", label: "Beranda" },
@@ -16,12 +17,13 @@ const MENU_TAMU = [
 function MenuTamu() {
   return (
     <>
-      <div className="flex items-center gap-1 overflow-x-auto max-md:order-last max-md:w-full">
+      <div className="flex items-center gap-1 max-md:hidden">
         {MENU_TAMU.map((m) => <NavLink key={m.href} href={m.href}>{m.label}</NavLink>)}
       </div>
-      <Link href="/login" className="shrink-0 rounded-full bg-kala px-5 py-1.5 text-sm font-semibold text-white hover:bg-kala-tua">
+      <Link href="/login" className="shrink-0 rounded-full bg-kala px-5 py-1.5 text-sm font-semibold text-white hover:bg-kala-tua max-md:hidden">
         Masuk
       </Link>
+      <MenuMobile menu={MENU_TAMU} sudahLogin={false} />
     </>
   );
 }
@@ -48,14 +50,16 @@ async function MenuNavbar() {
         { href: "/", label: "Beranda" },
         { href: "/dashboard", label: "Dashboard" },
         { href: "/booking", label: "Katalog" },
+        { href: "/riwayat", label: "Booking Saya" },
       ];
 
   return (
     <>
-      <div className="flex items-center gap-1 overflow-x-auto max-md:order-last max-md:w-full">
+      <div className="flex items-center gap-1 max-md:hidden">
         {menu.map((m) => <NavLink key={m.href} href={m.href}>{m.label}</NavLink>)}
       </div>
-      <form action={logout} className="shrink-0">
+      <MenuMobile menu={menu} sudahLogin />
+      <form action={logout} className="shrink-0 max-md:hidden">
         <button
           type="submit"
           title={user.email ?? undefined}
@@ -71,9 +75,9 @@ async function MenuNavbar() {
 export default function Navbar() {
   return (
     <nav aria-label="Navigasi utama" className="sticky top-0 z-30 border-b border-stone-100 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-x-6 px-4 py-3 sm:px-8">
         <Link href="/" className="shrink-0" aria-label="KALA Outdoor Rentals, ke beranda">
-          <Image src="/images/logo-kala.png" alt="KALA Outdoor Rentals" width={205} height={76} className="h-11 w-auto" loading="eager" />
+          <Image src="/images/logo-kala.png" alt="KALA Outdoor Rentals" width={205} height={76} className="h-10 w-auto sm:h-11" loading="eager" />
         </Link>
         <Suspense fallback={<div className="h-8" />}>
           <MenuNavbar />

@@ -86,7 +86,7 @@ async function IsiDashboard() {
         </div>
       </section>
 
-      <section aria-label="Ringkasan" className="mt-6 grid gap-4 sm:grid-cols-3">
+      <section aria-label="Ringkasan" className="mt-6 grid gap-4 @2xl:grid-cols-3">
         <KartuStatistik
           label="Total Booking"
           nilai={String(daftar.length)}
@@ -107,7 +107,7 @@ async function IsiDashboard() {
 
       <section aria-labelledby="menu-cepat" className="mt-8">
         <h2 id="menu-cepat" className="text-xl font-bold text-stone-950">Menu Cepat</h2>
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 @2xl:grid-cols-4">
           {MENU_CEPAT.map((m) => (
             <Link
               key={m.href}

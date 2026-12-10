@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -45,7 +45,7 @@ function HiasanGunung() {
   );
 }
 
-function DaftarMenu({ menu, pathname }: { menu: ItemMenu[]; pathname: string | null }) {
+function DaftarMenu({ menu, pathname, onPilih }: { menu: ItemMenu[]; pathname: string | null; onPilih?: () => void }) {
   const aktif = (m: ItemMenu) =>
     pathname !== null && (m.tepat ? pathname === m.href : pathname === m.href || pathname.startsWith(`${m.href}/`));
   return (
@@ -54,6 +54,7 @@ function DaftarMenu({ menu, pathname }: { menu: ItemMenu[]; pathname: string | n
         <Link
           key={m.href}
           href={m.href}
+          onClick={onPilih}
           aria-current={aktif(m) ? "page" : undefined}
           className={`flex shrink-0 items-center gap-3 rounded-full px-4 py-2 text-sm font-medium transition ${
             aktif(m) ? "bg-kala text-white shadow" : "text-white/90 hover:bg-white/10"
@@ -69,25 +70,43 @@ function DaftarMenu({ menu, pathname }: { menu: ItemMenu[]; pathname: string | n
 
 // usePathname() di route dinamis hanya tersedia saat request, jadi penanda
 // menu aktif dibaca di dalam <Suspense>; fallback-nya menu yang sama tanpa penanda.
-function DaftarMenuAktif({ menu }: { menu: ItemMenu[] }) {
-  return <DaftarMenu menu={menu} pathname={usePathname()} />;
+function DaftarMenuAktif({ menu, onPilih }: { menu: ItemMenu[]; onPilih?: () => void }) {
+  return <DaftarMenu menu={menu} pathname={usePathname()} onPilih={onPilih} />;
 }
 
 export default function Sidebar({ menu, judul }: { menu: ItemMenu[]; judul?: string }) {
+  // Di HP menu disembunyikan di balik tombol hamburger; di desktop selalu tampil.
+  const [buka, setBuka] = useState(false);
   return (
-    <aside className="relative z-20 shrink-0 bg-[#1f4a33] text-white print:hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:flex-col md:overflow-y-auto">
+    <aside className="sticky top-0 z-30 shrink-0 bg-[#1f4a33] text-white print:hidden md:flex md:h-screen md:w-60 md:flex-col md:overflow-y-auto">
       {/* HP: bilah atas dengan menu yang bisa digeser. Desktop: sidebar penuh. */}
-      <div className="flex items-center gap-3 px-4 py-3 md:flex-col md:px-6 md:py-8">
+      <div className="flex items-center gap-3 px-4 py-2.5 md:flex-col md:px-6 md:py-8">
         <Link href="/" aria-label="KALA Outdoor Rentals, ke beranda" className="shrink-0 overflow-hidden rounded-md bg-[#fdf6e7] md:rounded-lg">
           <Image src="/images/logo-kala-emblem.jpg" alt="KALA Outdoor Rentals" width={360} height={460} className="h-11 w-auto md:h-28" loading="eager" />
         </Link>
         {judul && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-kala-lime md:mt-1">{judul}</p>}
+        <button
+          type="button"
+          onClick={() => setBuka((b) => !b)}
+          aria-expanded={buka}
+          aria-controls="menu-sidebar"
+          aria-label={buka ? "Tutup menu" : "Buka menu"}
+          className="ml-auto flex size-10 items-center justify-center rounded-full hover:bg-white/10 md:hidden"
+        >
+          <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            {buka ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
       </div>
-      <nav aria-label="Menu" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:gap-2 md:px-4 md:pb-36">
+      <nav
+        id="menu-sidebar"
+        aria-label="Menu"
+        className={`${buka ? "flex" : "hidden"} flex-col gap-1 border-t border-white/10 px-3 pb-4 pt-2 md:flex md:gap-2 md:border-0 md:px-4 md:pb-36 md:pt-0`}
+      >
         <Suspense fallback={<DaftarMenu menu={menu} pathname={null} />}>
-          <DaftarMenuAktif menu={menu} />
+          <DaftarMenuAktif menu={menu} onPilih={() => setBuka(false)} />
         </Suspense>
-        <form action={logout} className="shrink-0 md:mt-2">
+        <form action={logout} className="md:mt-2">
           <button type="submit" className="flex w-full items-center gap-3 rounded-full px-4 py-2 text-sm font-medium text-white/90 hover:bg-white/10">
             <Ikon nama="keluar" />
             Logout

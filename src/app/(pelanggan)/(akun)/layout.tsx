@@ -13,7 +13,7 @@ export default function LayoutAkun({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-screen flex-col bg-white md:flex-row">
       <Sidebar menu={MENU} />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="@container min-w-0 flex-1">{children}</div>
     </div>
   );
 }

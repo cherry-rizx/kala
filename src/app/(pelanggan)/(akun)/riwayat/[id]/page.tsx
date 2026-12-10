@@ -122,8 +122,8 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.12)] ring-1 ring-stone-100 max-lg:mx-auto max-lg:w-full max-lg:max-w-xs">
+      <div className="mt-6 grid gap-6 @3xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div className="relative aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_2px_12px_rgba(0,0,0,0.12)] ring-1 ring-stone-100 @max-3xl:mx-auto @max-3xl:w-full @max-3xl:max-w-xs">
           {foto ? <Image src={foto} alt="" fill sizes="320px" className="object-contain p-6" /> : <div className="h-full bg-kala-muda/60" />}
         </div>
 
@@ -183,7 +183,7 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
           )}
         </dl>
 
-        <ol aria-label="Status booking" className="relative space-y-6 border-l-2 border-stone-300 pl-7 lg:mt-4">
+        <ol aria-label="Status booking" className="relative ml-3 space-y-6 border-l-2 border-stone-300 pl-7 @3xl:col-span-2 @5xl:col-span-1 @5xl:mt-4">
           {langkah.map((l) => (
             <li key={l.judul} className="relative">
               <span

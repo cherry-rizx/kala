@@ -131,7 +131,7 @@ export default function RiwayatList({ bookings, tabAwal }: { bookings: Booking[]
 
   return (
     <div className="mt-6 flex flex-col gap-4">
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter status booking">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter status booking">
         {TAB.map((t) => (
           <button
             key={t.id}
@@ -139,7 +139,7 @@ export default function RiwayatList({ bookings, tabAwal }: { bookings: Booking[]
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-full border px-6 py-1.5 text-sm font-semibold transition ${
+            className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition sm:px-6 sm:text-sm ${
               tab === t.id ? "border-kala bg-kala text-white" : "border-stone-300 bg-white text-stone-900 hover:bg-stone-50"
             }`}
           >

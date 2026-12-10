@@ -15,7 +15,7 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
   return (
     <div className="flex min-h-screen flex-col bg-stone-50 md:flex-row">
       <Sidebar menu={MENU} judul="Admin" />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="@container min-w-0 flex-1">{children}</div>
     </div>
   );
 }
