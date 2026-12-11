@@ -9,7 +9,10 @@ import { rupiah } from "@/lib/format";
 
 // Tombol aksi di halaman detail booking: bayar uang booking, bayar denda
 // via QRIS, atau batalkan. Semua validasi tetap di server action.
-export default function AksiBooking({ bookingId, status, denda }: { bookingId: string; status: string; denda: number }) {
+export default function AksiBooking({ bookingId, status, denda, tanggalMulai }: { bookingId: string; status: string; denda: number; tanggalMulai: string }) {
+  // Masa sewa yang sudah dimulai tidak bisa dibatalkan pelanggan (dicek juga di server).
+  const bisaBatal = status === "menunggu_bayar"
+    || (status === "terkonfirmasi" && tanggalMulai >= new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }));
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [pesan, setPesan] = useState<string | null>(null);
@@ -55,7 +58,7 @@ export default function AksiBooking({ bookingId, status, denda }: { bookingId: s
     });
   };
 
-  const adaAksi = status === "menunggu_bayar" || status === "terkonfirmasi" || (status === "menunggu_denda" && denda > 0);
+  const adaAksi = status === "menunggu_bayar" || bisaBatal || (status === "menunggu_denda" && denda > 0);
   if (!adaAksi && !pesan) return null;
 
   return (
@@ -70,7 +73,7 @@ export default function AksiBooking({ bookingId, status, denda }: { bookingId: s
           {loading ? "Memproses..." : `Bayar denda ${rupiah(denda)} via QRIS`}
         </button>
       )}
-      {(status === "menunggu_bayar" || status === "terkonfirmasi") && (
+      {bisaBatal && (
         <button type="button" onClick={batal} disabled={loading} className="rounded-full border border-red-500 px-6 py-2.5 font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">
           Batalkan booking
         </button>

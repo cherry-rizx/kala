@@ -30,7 +30,9 @@ export async function ambilKatalogPublik(): Promise<KatalogPublik> {
     .select("id, nama, kategori, jenis_barang, skema_harga, harga_sewa, stok_total, stok_dikelola")
     .eq("aktif", true)
     .order("nama");
-  if (error || !data) return { rekomendasi: [], kategori: [] };
+  // Error dilempar (bukan mengembalikan katalog kosong) agar hasil gagal tidak
+  // ikut tersimpan di cache selama satu jam.
+  if (error || !data) throw new Error(`Gagal memuat katalog publik: ${error?.message ?? "tanpa data"}`);
 
   const sewa = data.filter((a) => a.jenis_barang !== "add_on" && a.skema_harga !== "jual_putus");
   const dipilih: typeof sewa = [];

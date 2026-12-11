@@ -95,8 +95,7 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
     // Hanya "kolom tidak ada" (42703) yang boleh jatuh ke mode lama. Error lain
     // jangan sampai membuat pembayaran denda diproses sebagai uang booking.
     if (hasilAwal.error.code !== "42703") {
-      console.error("Gagal memuat percobaan pembayaran:", hasilAwal.error.message);
-      return;
+      throw new Error(`Gagal memuat percobaan pembayaran ${orderId}: ${hasilAwal.error.message}`);
     }
     ({ data: pembayaran } = await admin
       .from("booking_pembayaran")
@@ -111,11 +110,12 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
     if (!Number.isFinite(nominalTransaksi) || Math.round(nominalTransaksi) !== pembayaran.jumlah) return;
   }
 
-  const { data: booking } = await admin
+  const { data: booking, error: errBooking } = await admin
     .from("booking")
     .select("id, status, jumlah_booking, batas_bayar, refund_jumlah, updated_at")
     .eq("id", pembayaran.booking_id)
     .maybeSingle();
+  if (errBooking) throw new Error(`Gagal memuat booking ${pembayaran.booking_id}: ${errBooking.message}`);
   if (!booking) return;
 
   const sekarang = new Date().toISOString();
@@ -140,29 +140,45 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
   if (statusPercobaan === "berhasil" && ["refund", "partial_refund", "perlu_refund"].includes(statusSebelumnya)) {
     return;
   }
-  if (!(statusPercobaan === "pending" && sudahFinal)) {
-    await admin
+  const settlement = transactionStatus === "settlement" || transactionStatus === "capture";
+  const dendaSettlement = jenisPembayaran === "denda" && settlement;
+  // Notifikasi yang sama persis (dikirim ulang) tidak perlu ditulis lagi, agar
+  // updated_at (dipakai sebagai waktu bayar di timeline & laporan) tidak bergeser.
+  const duplikat = statusPercobaan === statusSebelumnya && pembayaran.transaction_status === transactionStatus;
+  // Settlement denda: hanya satu proses (webhook vs sinkron) yang boleh memenangkan
+  // transisi ke "berhasil"; yang kalah berhenti, bukan mengira ada bayar ganda.
+  let menangTransisi = true;
+  if (!(statusPercobaan === "pending" && sudahFinal) && !duplikat) {
+    let ubah = admin
       .from("booking_pembayaran")
       .update({ status: statusPercobaan, transaction_status: transactionStatus, updated_at: sekarang })
       .eq("order_id", orderId);
+    if (dendaSettlement) ubah = ubah.in("status", ["dibuat", "pending", "gagal"]);
+    const { data: diubah, error: errUbah } = await ubah.select("order_id");
+    // Error dilempar agar webhook membalas 5xx dan Midtrans mengirim ulang.
+    if (errUbah) throw new Error(`Gagal mencatat status pembayaran ${orderId}: ${errUbah.message}`);
+    if (dendaSettlement) menangTransisi = (diubah?.length ?? 0) > 0;
   }
 
   // Pembayaran denda punya alur sendiri: hanya settlement yang melunasi denda.
   // Status lain (expire, refund, cancel) cukup dicatat pada percobaan di atas;
   // logika uang booking di bawah tidak boleh menyentuh booking ini.
   if (jenisPembayaran === "denda") {
-    if (transactionStatus === "settlement" || transactionStatus === "capture") {
+    if (dendaSettlement) {
+      // Proses lain sudah memproses settlement ini lebih dulu.
+      if (!menangTransisi) return;
       const { data: dilunasi, error: errLunas } = await admin
         .from("booking")
         .update({ status: "selesai", denda_dibayar_via: "qris", denda_lunas_at: sekarang, updated_at: sekarang })
         .eq("id", booking.id)
         .eq("status", "menunggu_denda")
         .select("id");
+      if (errLunas) throw new Error(`Gagal melunasi denda booking ${booking.id}: ${errLunas.message}`);
       // Booking sudah tidak menunggu denda (mis. lebih dulu dilunasi tunai atau
       // lewat QRIS lain) padahal order ini baru pertama kali tercatat dibayar:
       // pelanggan membayar dua kali. Tandai agar admin me-refund-nya; notifikasi
       // refund dari Midtrans nanti mengubah status ini menjadi "refund".
-      if (!errLunas && !dilunasi?.length && statusSebelumnya !== "berhasil") {
+      if (!dilunasi?.length && statusSebelumnya !== "berhasil") {
         await admin
           .from("booking_pembayaran")
           .update({ status: "perlu_refund", updated_at: sekarang })
@@ -173,7 +189,7 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
     return;
   }
 
-  if (transactionStatus === "settlement" || transactionStatus === "capture") {
+  if (settlement) {
     // Settlement untuk order ini sudah pernah diproses. Booking yang sejak itu
     // berubah (mis. hangus karena batal < H-8 atau no-show) jangan dipindah
     // ke antrian refund hanya karena notifikasi yang sama datang lagi.
@@ -193,11 +209,12 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
       && new Date(booking.updated_at).getTime() >= batas;
 
     if (booking.status === "menunggu_bayar" && !batasLewat) {
-      await admin
+      const { error: errKonfirmasi } = await admin
         .from("booking")
         .update({ status: "terkonfirmasi", updated_at: sekarang })
         .eq("id", booking.id)
         .eq("status", "menunggu_bayar");
+      if (errKonfirmasi) throw new Error(`Gagal mengonfirmasi booking ${booking.id}: ${errKonfirmasi.message}`);
       return;
     }
 
@@ -206,13 +223,14 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
       const { data: pulih, error: errPulih } = await admin.rpc("pulihkan_booking_terbayar", {
         p_booking_id: booking.id,
       });
-      if (!errPulih && pulih === true) return;
+      if (errPulih) throw new Error(`Gagal memulihkan booking ${booking.id}: ${errPulih.message}`);
+      if (pulih === true) return;
     }
 
     if (["menunggu_bayar", "dibatalkan", "hangus"].includes(booking.status)) {
       // Pembayaran yang masuk setelah pembatalan harus dikembalikan, bukan
       // menghidupkan kembali reservasi alat yang sudah dilepas.
-      await admin
+      const { error: errRefund } = await admin
         .from("booking")
         .update({
           status: "menunggu_refund",
@@ -222,6 +240,7 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
         })
         .eq("id", booking.id)
         .in("status", ["menunggu_bayar", "dibatalkan", "hangus"]);
+      if (errRefund) throw new Error(`Gagal memindahkan booking ${booking.id} ke antrian refund: ${errRefund.message}`);
     }
     return;
   }
@@ -265,14 +284,29 @@ export async function terapkanStatusMidtrans(orderId: string, status: StatusMidt
   }
 }
 
+// Versi untuk server action: error DB dikembalikan sebagai false (dan dicatat)
+// agar aksi bisa menampilkan pesan yang jelas, bukan error umum.
+export async function terapkanStatusAman(orderId: string, status: StatusMidtrans): Promise<boolean> {
+  try {
+    await terapkanStatusMidtrans(orderId, status);
+    return true;
+  } catch (e) {
+    console.error("Gagal menerapkan status Midtrans:", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
 // Halaman Snap paling lama berlaku 24 jam (default Midtrans), plus margin.
 const BATAS_SNAP_MATI_MS = 25 * 60 * 60 * 1000;
 
 // Cadangan bila webhook Midtrans tidak sampai (mis. server/ngrok mati).
 // Dengan pelangganId: hanya order milik pelanggan yang membuka Riwayat, agar
 // satu kunjungan tidak memicu puluhan panggilan API untuk user lain.
-// Tanpa pelangganId (dashboard admin): semua order, yang tertua dulu, supaya
-// pembayaran yang sudah masuk tetap tercatat walau pelanggannya tidak kembali.
+// Tanpa pelangganId (dashboard admin): semua order, yang TERBARU dulu (order
+// lama yang ditinggalkan tidak boleh menutupi order baru yang sudah dibayar),
+// supaya pembayaran yang sudah masuk tetap tercatat walau pelanggannya tidak kembali.
+// Juga mengulang percobaan "berhasil" yang booking-nya masih menunggu_bayar
+// (mis. update booking sempat gagal saat webhook diproses).
 // Pembatas frekuensi per server: dashboard admin auto-refresh tiap 15 detik,
 // jadi sinkron global cukup sekali per menit. Per pelanggan dibuat singkat
 // agar halaman hasil pembayaran tetap cepat menangkap status terbaru.
@@ -293,17 +327,32 @@ export async function sinkronkanBookingMenunggu(pelangganId?: string) {
     .from("booking_pembayaran")
     .select("order_id, created_at, booking:booking_id!inner(pelanggan_id)")
     .in("status", ["dibuat", "pending"]);
-  if (pelangganId) query = query.eq("booking.pelanggan_id", pelangganId);
-  const { data: daftar, error } = await query
-    .order("created_at", { ascending: !pelangganId })
-    .limit(20);
+  let queryTertunda = admin
+    .from("booking_pembayaran")
+    .select("order_id, created_at, booking:booking_id!inner(pelanggan_id, status)")
+    .eq("status", "berhasil")
+    .eq("booking.status", "menunggu_bayar");
+  if (pelangganId) {
+    query = query.eq("booking.pelanggan_id", pelangganId);
+    queryTertunda = queryTertunda.eq("booking.pelanggan_id", pelangganId);
+  }
+  const [{ data: menunggu, error }, { data: tertunda }] = await Promise.all([
+    query.order("created_at", { ascending: false }).limit(20),
+    queryTertunda.order("created_at", { ascending: false }).limit(10),
+  ]);
   if (error) return;
+  const daftar = [...(tertunda ?? []), ...(menunggu ?? [])];
 
   await Promise.all(
-    (daftar ?? []).map(async (pembayaran) => {
+    daftar.map(async (pembayaran) => {
       const hasil = await cekStatusMidtransDetail(pembayaran.order_id);
       if (hasil.jenis === "ada") {
-        await terapkanStatusMidtrans(pembayaran.order_id, hasil.status);
+        // Satu order yang gagal diproses tidak boleh menggagalkan halaman.
+        try {
+          await terapkanStatusMidtrans(pembayaran.order_id, hasil.status);
+        } catch (e) {
+          console.error("Sinkron pembayaran gagal:", e instanceof Error ? e.message : e);
+        }
         return;
       }
       // Tidak pernah ada transaksi dan halaman bayarnya sudah pasti mati

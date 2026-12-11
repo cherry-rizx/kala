@@ -31,6 +31,11 @@ function rupiah(n: number) {
   return `Rp${n.toLocaleString("id-ID")}`;
 }
 
+// Masa sewa yang sudah dimulai tidak bisa dibatalkan pelanggan (dicek juga di server).
+function hariIniWIB() {
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+}
+
 function formatWaktuWIB(iso: string) {
   return new Date(iso).toLocaleString("id-ID", {
     timeZone: "Asia/Jakarta",
@@ -242,7 +247,7 @@ export default function RiwayatList({ bookings, tabAwal }: { bookings: Booking[]
               {loadingId === b.id ? "Memproses..." : "Bayar uang booking"}
             </button>
           )}
-          {(b.status === "menunggu_bayar" || b.status === "terkonfirmasi") && (
+          {(b.status === "menunggu_bayar" || (b.status === "terkonfirmasi" && b.tanggal_mulai >= hariIniWIB())) && (
             <button
               type="button"
               onClick={() => handleBatal(b.id, b.status)}

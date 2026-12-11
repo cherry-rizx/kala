@@ -236,7 +236,7 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
         </ol>
       </div>
 
-      <AksiBooking bookingId={b.id} status={status} denda={denda} />
+      <AksiBooking bookingId={b.id} status={status} denda={denda} tanggalMulai={b.tanggal_mulai} />
     </>
   );
 }

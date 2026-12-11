@@ -6,7 +6,7 @@ import {
   cekStatusMidtrans,
   cekStatusMidtransDetail,
   kedaluwarsakanTransaksiMidtrans,
-  terapkanStatusMidtrans,
+  terapkanStatusAman,
 } from "@/lib/midtrans/status";
 import { ajukanRefundMidtrans } from "@/lib/midtrans/refund";
 
@@ -69,7 +69,9 @@ export async function konfirmasiPembayaran(bookingId: string): Promise<Hasil> {
     };
   }
 
-  await terapkanStatusMidtrans(pembayaran.order_id, status);
+  if (!(await terapkanStatusAman(pembayaran.order_id, status))) {
+    return { ok: false, error: "Pembayaran terverifikasi, tetapi gagal disimpan. Coba lagi." };
+  }
 
   const { data: bookingTerbaru, error: errorStatusTerbaru } = await admin
     .from("booking")
@@ -109,7 +111,9 @@ async function catatRefundTerkonfirmasi(
     return { ok: false, error: "Nominal refund yang tercatat di Midtrans tidak cocok" };
   }
 
-  await terapkanStatusMidtrans(orderId, status);
+  if (!(await terapkanStatusAman(orderId, status))) {
+    return { ok: false, error: "Refund terverifikasi, tetapi gagal disimpan. Coba lagi." };
+  }
   const admin = createAdminClient();
   const { data: terbaru, error } = await admin
     .from("booking")
@@ -364,6 +368,13 @@ export async function konfirmasiPelunasanDenda(bookingId: string): Promise<Hasil
     .eq("booking_id", b.id)
     .eq("jenis", "denda")
     .in("status", ["dibuat", "pending"]);
+  // Hanya "kolom jenis belum ada" (42703, sebelum migrasi-denda) yang boleh
+  // jatuh ke mode lama. Error lain (timeout, koneksi) = status QRIS tidak bisa
+  // dipastikan, jadi tolak agar denda tidak terbayar dua kali.
+  if (errQris && errQris.code !== "42703") {
+    console.error("Gagal memeriksa QRIS denda:", errQris.message);
+    return { ok: false, error: "Status QRIS denda tidak bisa dipastikan. Coba lagi sebentar." };
+  }
   const kolomMetodeAda = !errQris;
   const belumDipakai: string[] = [];
   for (const percobaan of qrisAktif ?? []) {
@@ -379,7 +390,7 @@ export async function konfirmasiPelunasanDenda(bookingId: string): Promise<Hasil
 
     const st = cek.status.transaction_status;
     if (st === "settlement" || st === "capture") {
-      await terapkanStatusMidtrans(percobaan.order_id, cek.status);
+      await terapkanStatusAman(percobaan.order_id, cek.status);
       return { ok: false, error: "Denda ini sudah dibayar pelanggan via QRIS. Muat ulang halaman." };
     }
     if (st === "pending") {
@@ -391,7 +402,7 @@ export async function konfirmasiPelunasanDenda(bookingId: string): Promise<Hasil
       continue;
     }
     // Sudah final (expire/deny/cancel): cukup catat statusnya.
-    await terapkanStatusMidtrans(percobaan.order_id, cek.status);
+    await terapkanStatusAman(percobaan.order_id, cek.status);
   }
 
   const sekarang = new Date().toISOString();

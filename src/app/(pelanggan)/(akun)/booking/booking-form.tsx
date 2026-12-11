@@ -38,7 +38,7 @@ function keteranganHarga(item: AlatItem) {
 }
 
 function batasJumlah(item: AlatItem) {
-  if (item.jenis_barang === "paket") return 1;
+  if (item.jenis_barang === "paket") return item.stok_dikelola && item.stok_total < 1 ? 0 : 1;
   return Math.min(item.stok_dikelola ? item.stok_total : MAKS_JUMLAH_PER_ALAT, MAKS_JUMLAH_PER_ALAT);
 }
 
@@ -195,6 +195,7 @@ export default function BookingForm({
   const [bukaKetentuan, setBukaKetentuan] = useState(false);
   const tutupKetentuan = useCallback(() => setBukaKetentuan(false), []);
   const setujuiKetentuan = useCallback(() => setSetujuKetentuan(true), []);
+  const cabutKetentuan = useCallback(() => setSetujuKetentuan(false), []);
   const [loading, setLoading] = useState(false);
   const [pesan, setPesan] = useState<{ tipe: "error" | "sukses"; teks: string } | null>(null);
   const [bookingId, setBookingId] = useState<string | null>(null);
@@ -237,6 +238,12 @@ export default function BookingForm({
     const harga = barang.skema_harga === "harian" ? barang.harga_sewa * jumlahHari : barang.harga_sewa;
     return total + harga * pilihan.jumlah;
   }, 0);
+
+  // Barang "sekali sewa" punya batas hari per tarif (dicek juga di server).
+  const melebihiDurasi = lamaSewa > 0
+    ? alat.filter((item) => (jumlah[item.id] ?? 0) > 0 && item.skema_harga === "sekali_sewa" && item.durasi_hari !== null && lamaSewa > item.durasi_hari)
+    : [];
+  const paketDurasiSalah = Boolean(paketTerpilih?.durasi_hari && lamaSewa > 0 && paketTerpilih.durasi_hari !== lamaSewa);
 
   function ubahJumlah(alatId: string, nilai: number) {
     const produk = alat.find((item) => item.id === alatId);
@@ -425,7 +432,7 @@ export default function BookingForm({
               ))}
             </div>
           )}
-          {paketTerpilih?.durasi_hari && lamaSewa > 0 && paketTerpilih.durasi_hari !== lamaSewa && (
+          {paketDurasiSalah && paketTerpilih && (
             <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
               Paket ini harus dibooking selama {paketTerpilih.durasi_hari} hari.
             </p>
@@ -600,9 +607,14 @@ export default function BookingForm({
               </button>
             )}
 
+            {melebihiDurasi.length > 0 && (
+              <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+                {melebihiDurasi.map((item) => `${item.nama} maksimal ${item.durasi_hari} hari per tarif`).join("; ")}. Persingkat tanggal sewa atau hapus barangnya.
+              </p>
+            )}
             <button
               type="submit"
-              disabled={loading || !ketentuan || itemTerpilih.length === 0 || !setujuKetentuan || paketRombonganBelumCukup || Boolean(paketTerpilih?.durasi_hari && lamaSewa > 0 && paketTerpilih.durasi_hari !== lamaSewa)}
+              disabled={loading || !ketentuan || itemTerpilih.length === 0 || !setujuKetentuan || paketRombonganBelumCukup || paketDurasiSalah || melebihiDurasi.length > 0}
               className="w-full rounded-xl bg-kala px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-kala-tua disabled:cursor-not-allowed disabled:opacity-45"
             >
               {loading ? "Memproses..." : bookingId ? "Buat booking baru" : "Lanjut booking · Rp20.000"}
@@ -651,7 +663,7 @@ export default function BookingForm({
         </div>
       )}
       {bukaKetentuan && ketentuan && (
-        <PopupKetentuan ketentuan={ketentuan} sudahSetuju={setujuKetentuan} onSetuju={setujuiKetentuan} onTutup={tutupKetentuan} />
+        <PopupKetentuan ketentuan={ketentuan} sudahSetuju={setujuKetentuan} onSetuju={setujuiKetentuan} onCabut={cabutKetentuan} onTutup={tutupKetentuan} />
       )}
       {itemDetail && (
         <DetailAlat

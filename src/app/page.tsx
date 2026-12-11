@@ -42,7 +42,10 @@ function Pill({ children }: { children: React.ReactNode }) {
 }
 
 export default async function Home() {
-  const { rekomendasi, kategori: semuaKategori } = await ambilKatalogPublik();
+  const { rekomendasi, kategori: semuaKategori } = await ambilKatalogPublik().catch((e) => {
+    console.error(e instanceof Error ? e.message : e);
+    return { rekomendasi: [], kategori: [] };
+  });
   // Kategori yang punya foto ditampilkan lebih dulu.
   const kategori = [...semuaKategori].sort((a, b) => Number(!fotoKategori(a)) - Number(!fotoKategori(b)));
 

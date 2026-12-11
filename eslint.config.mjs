@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Artefak QA lokal (repro bug), bukan bagian aplikasi.
+    "qa-bug-hunt/**",
   ]),
 ]);
 

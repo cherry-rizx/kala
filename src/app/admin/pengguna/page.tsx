@@ -2,22 +2,34 @@ import { Suspense } from "react";
 import { wajibAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { waktuWIB } from "@/lib/format";
+import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
+import type { User } from "@supabase/supabase-js";
 
 async function DaftarPengguna() {
   await wajibAdmin();
   const admin = createAdminClient();
-  const [{ data: akun, error }, { data: bookings }] = await Promise.all([
-    admin.auth.admin.listUsers({ page: 1, perPage: 500 }),
-    admin.from("booking").select("pelanggan_id"),
+  // Semua halaman akun (listUsers dibatasi per halaman) dan semua baris booking.
+  const ambilSemuaAkun = async () => {
+    const users: User[] = [];
+    for (let page = 1; ; page++) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) return { users: null, error };
+      users.push(...data.users);
+      if (data.users.length < 1000) return { users, error: null };
+    }
+  };
+  const [{ users: semuaAkun, error }, { data: bookings }] = await Promise.all([
+    ambilSemuaAkun(),
+    ambilSemuaBaris((dari, sampai) => admin.from("booking").select("pelanggan_id").order("id").range(dari, sampai)),
   ]);
-  if (error) {
-    console.error("Gagal memuat pengguna:", error.message);
+  if (error || !semuaAkun) {
+    console.error("Gagal memuat pengguna:", error?.message);
     return <p className="mt-6 text-red-600">Daftar pengguna belum dapat dimuat.</p>;
   }
 
   const jumlahBooking = new Map<string, number>();
   for (const b of bookings ?? []) jumlahBooking.set(b.pelanggan_id, (jumlahBooking.get(b.pelanggan_id) ?? 0) + 1);
-  const pengguna = [...akun.users].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const pengguna = [...semuaAkun].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const jumlahAdmin = pengguna.filter((u) => u.app_metadata?.role === "admin").length;
 
   return (

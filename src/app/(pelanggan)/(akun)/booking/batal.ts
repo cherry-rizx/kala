@@ -25,13 +25,19 @@ export async function batalkanBooking(bookingId: string): Promise<HasilBatal> {
   if (booking.status !== "menunggu_bayar" && booking.status !== "terkonfirmasi") {
     return { ok: false, error: "Booking ini tidak bisa dibatalkan" };
   }
+  // Masa sewa yang sudah dimulai tidak bisa dibatalkan sendiri oleh pelanggan
+  // (alat mungkin sudah diambil); penyelesaiannya lewat admin di toko.
+  const hariIni = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+  if (booking.status === "terkonfirmasi" && booking.tanggal_mulai < hariIni) {
+    return { ok: false, error: "Masa sewa sudah dimulai, pembatalan tidak bisa dilakukan. Hubungi admin." };
+  }
 
   const refund =
     booking.status === "menunggu_bayar"
       ? 0
       : hitungRefund(
           new Date(`${booking.tanggal_mulai}T00:00:00Z`),
-          new Date(`${new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })}T00:00:00Z`),
+          new Date(`${hariIni}T00:00:00Z`),
           booking.jumlah_booking
         );
 

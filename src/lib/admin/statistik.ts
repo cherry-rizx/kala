@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/server";
+import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
 
 export type BookingRingkas = {
   id: string;
@@ -42,14 +43,20 @@ export function perluTindakan(b: Pick<BookingRingkas, "status" | "tanggal_mulai"
 export async function ambilDataAdmin() {
   const admin = createAdminClient();
   const [bookingRes, bayarRes] = await Promise.all([
-    admin
-      .from("booking")
-      .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, denda_jumlah, denda_dibayar_via")
-      .order("created_at", { ascending: false }),
-    admin
-      .from("booking_pembayaran")
-      .select("order_id, booking_id, jumlah, status, jenis, created_at, updated_at")
-      .order("created_at", { ascending: false }),
+    ambilSemuaBaris((dari, sampai) =>
+      admin
+        .from("booking")
+        .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, denda_jumlah, denda_dibayar_via")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(dari, sampai)),
+    ambilSemuaBaris((dari, sampai) =>
+      admin
+        .from("booking_pembayaran")
+        .select("order_id, booking_id, jumlah, status, jenis, created_at, updated_at")
+        .order("created_at", { ascending: false })
+        .order("order_id")
+        .range(dari, sampai)),
   ]);
   if (bookingRes.error || bayarRes.error) {
     console.error("Gagal memuat data admin:", bookingRes.error?.message ?? bayarRes.error?.message);

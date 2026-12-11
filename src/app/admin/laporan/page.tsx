@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { wajibAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ambilDataAdmin } from "@/lib/admin/statistik";
+import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
 import { rupiah } from "@/lib/format";
 import TombolCetak from "./tombol-cetak";
 
@@ -32,9 +33,9 @@ async function IsiLaporan() {
   const maks = Math.max(1, ...perBulan.values());
 
   // Alat paling sering disewa (booking yang benar-benar berjalan).
-  const { data: items } = await createAdminClient()
-    .from("booking_item")
-    .select("jumlah, booking:booking_id(status), alat:alat_id(nama)");
+  const admin = createAdminClient();
+  const { data: items } = await ambilSemuaBaris((dari, sampai) =>
+    admin.from("booking_item").select("jumlah, booking:booking_id(status), alat:alat_id(nama)").order("id").range(dari, sampai));
   const perAlat = new Map<string, number>();
   for (const it of (items ?? []) as unknown as { jumlah: number; booking: { status: string } | null; alat: { nama: string } | null }[]) {
     if (!it.booking || !STATUS_TERPAKAI.includes(it.booking.status) || !it.alat) continue;

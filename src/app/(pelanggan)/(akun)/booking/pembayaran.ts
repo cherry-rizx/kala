@@ -22,8 +22,10 @@ export async function bayarBooking(bookingId: string): Promise<HasilBayar> {
   if (booking.status !== "menunggu_bayar") {
     return { ok: false, error: "Booking ini sudah tidak menunggu pembayaran" };
   }
-  if (booking.batas_bayar && new Date(booking.batas_bayar) < new Date()) {
-    return { ok: false, error: "Batas waktu pembayaran sudah lewat" };
+  // Snap berlaku dalam satuan menit (dibulatkan ke bawah); sisa < 1 menit berarti
+  // halaman bayar akan kedaluwarsa sebelum pelanggan sempat membayar.
+  if (booking.batas_bayar && new Date(booking.batas_bayar).getTime() - Date.now() < 60_000) {
+    return { ok: false, error: "Batas waktu pembayaran sudah lewat atau kurang dari 1 menit lagi" };
   }
 
   const orderId = `${booking.id}-${Date.now()}`;

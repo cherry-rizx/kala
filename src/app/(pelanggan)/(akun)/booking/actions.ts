@@ -188,10 +188,15 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
     }
     const requiredOptions = product.opsi_varian ?? {};
     const selectedOptions = item.opsiPilihan ?? {};
-    for (const [nama, pilihan] of Object.entries(requiredOptions)) {
-      if (!pilihan.includes(selectedOptions[nama])) return { ok: false, error: `Pilih varian ${nama} untuk paket` };
+    if (typeof selectedOptions !== "object" || Array.isArray(selectedOptions)) {
+      return { ok: false, error: "Pilihan varian paket tidak valid" };
     }
-    if (Object.keys(selectedOptions).some((nama) => !(nama in requiredOptions))) {
+    for (const [nama, pilihan] of Object.entries(requiredOptions)) {
+      if (!Object.hasOwn(selectedOptions, nama) || !pilihan.includes(selectedOptions[nama])) return { ok: false, error: `Pilih varian ${nama} untuk paket` };
+    }
+    if (Object.entries(selectedOptions).some(
+      ([nama, nilai]) => !Object.hasOwn(requiredOptions, nama) || typeof nilai !== "string" || !requiredOptions[nama].includes(nilai)
+    )) {
       return { ok: false, error: "Pilihan varian paket tidak valid" };
     }
   }
@@ -207,7 +212,8 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
   if (errKetentuan || !ketentuan) {
     return { ok: false, error: "Ketentuan belum tersedia" };
   }
-  if (input.ketentuanId && input.ketentuanId !== ketentuan.id) {
+  // Persetujuan harus untuk versi ketentuan yang benar-benar ditampilkan.
+  if (typeof input.ketentuanId !== "string" || input.ketentuanId !== ketentuan.id) {
     return { ok: false, error: "Ketentuan sewa baru saja diperbarui. Muat ulang halaman dan baca ketentuan terbaru." };
   }
 
@@ -256,6 +262,9 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
     }
     if (pesan.includes("ALAT_TIDAK_TERSEDIA")) {
       return { ok: false, error: "Ada alat yang sedang tidak tersedia" };
+    }
+    if (pesan.includes("BATAS_BELUM_BAYAR")) {
+      return { ok: false, error: `Anda masih punya ${MAKS_BOOKING_BELUM_DIBAYAR} booking yang belum dibayar. Bayar atau batalkan dulu di halaman Riwayat.` };
     }
     if (pesan.includes("ITEM_DUPLIKAT")) {
       return { ok: false, error: "Ada alat yang dipilih lebih dari sekali" };

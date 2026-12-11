@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Ketentuan = { id: string; versi: string; isi: string };
 
@@ -10,34 +10,52 @@ export default function PopupKetentuan({
   ketentuan,
   sudahSetuju,
   onSetuju,
+  onCabut,
   onTutup,
 }: {
   ketentuan: Ketentuan;
   sudahSetuju: boolean;
   onSetuju: () => void;
+  onCabut: () => void;
   onTutup: () => void;
 }) {
   const isiRef = useRef<HTMLDivElement>(null);
   const judulRef = useRef<HTMLHeadingElement>(null);
   const [sampaiBawah, setSampaiBawah] = useState(sudahSetuju);
   const [centang, setCentang] = useState(sudahSetuju);
+  // Menutup popup setelah mencabut centang = persetujuan dibatalkan.
+  const tutup = useCallback(() => {
+    if (sudahSetuju && !centang) onCabut();
+    onTutup();
+  }, [sudahSetuju, centang, onCabut, onTutup]);
 
-  const cekBawah = () => {
+  const cekBawah = useCallback(() => {
     const el = isiRef.current;
     if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setSampaiBawah(true);
-  };
+  }, []);
 
   useEffect(() => {
     judulRef.current?.focus({ preventScroll: true });
-    // Teks pendek yang tidak perlu digulir langsung dianggap terbaca.
+    // Teks pendek yang tidak perlu digulir langsung dianggap terbaca; dicek ulang
+    // saat ukuran jendela/isi berubah (mis. layar diputar atau jendela diperbesar).
     cekBawah();
-    const tutup = (e: KeyboardEvent) => { if (e.key === "Escape") onTutup(); };
-    window.addEventListener("keydown", tutup);
-    return () => window.removeEventListener("keydown", tutup);
-  }, [onTutup]);
+    window.addEventListener("resize", cekBawah);
+    const pengamat = typeof ResizeObserver !== "undefined" && isiRef.current ? new ResizeObserver(cekBawah) : null;
+    if (pengamat && isiRef.current) pengamat.observe(isiRef.current);
+    return () => {
+      window.removeEventListener("resize", cekBawah);
+      pengamat?.disconnect();
+    };
+  }, [cekBawah]);
+
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") tutup(); };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [tutup]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={onTutup}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center sm:p-6" onClick={tutup}>
       <div
         role="dialog"
         aria-modal="true"
@@ -52,7 +70,7 @@ export default function PopupKetentuan({
             </h2>
             <p className="text-xs text-stone-500">Versi {ketentuan.versi}</p>
           </div>
-          <button type="button" onClick={onTutup} aria-label="Tutup" className="flex size-9 shrink-0 items-center justify-center rounded-full text-stone-700 hover:bg-stone-100">
+          <button type="button" onClick={tutup} aria-label="Tutup" className="flex size-9 shrink-0 items-center justify-center rounded-full text-stone-700 hover:bg-stone-100">
             <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </div>
@@ -93,7 +111,7 @@ export default function PopupKetentuan({
             >
               Setuju &amp; Lanjutkan
             </button>
-            <button type="button" onClick={onTutup} className="rounded-xl border border-stone-300 px-5 py-3 font-semibold text-stone-900 hover:bg-stone-50 sm:flex-1">
+            <button type="button" onClick={tutup} className="rounded-xl border border-stone-300 px-5 py-3 font-semibold text-stone-900 hover:bg-stone-50 sm:flex-1">
               Tutup
             </button>
           </div>

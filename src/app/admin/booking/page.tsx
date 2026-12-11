@@ -13,6 +13,7 @@ import TombolNoShow from "../tombol-no-show";
 import TombolKonfirmasiPembayaran from "../tombol-konfirmasi-pembayaran";
 import AutoRefresh from "@/components/auto-refresh";
 import { kodeBooking, waktuWIB } from "@/lib/format";
+import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -31,10 +32,14 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
 
   // Satu query untuk semua data kartu (dulu 5 query berurutan). Urut dari
   // booking yang paling baru masuk agar pesanan baru mudah ditemukan.
-  const { data, error } = await createAdminClient()
-    .from("booking")
-    .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, refund_jumlah, denda_jumlah, jenis_paket, jumlah_peserta, items:booking_item(id, jumlah, harga_satuan, harga_barang_satuan, skema_harga, alat:alat_id(nama, harga_barang))")
-    .order("created_at", { ascending: false });
+  const admin = createAdminClient();
+  const { data, error } = await ambilSemuaBaris((dari, sampai) =>
+    admin
+      .from("booking")
+      .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, refund_jumlah, denda_jumlah, jenis_paket, jumlah_peserta, items:booking_item(id, jumlah, harga_satuan, harga_barang_satuan, skema_harga, alat:alat_id(nama, harga_barang))")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(dari, sampai));
 
   if (error) return <p className="text-red-600">Gagal memuat data: {error.message}</p>;
   if (!data || data.length === 0) return <p className="mt-6 text-gray-600">Belum ada booking.</p>;

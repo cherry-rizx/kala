@@ -22,6 +22,9 @@ type ParamTransaksi = {
 };
 
 export async function buatTransaksiSnap(p: ParamTransaksi) {
+  if (p.batasBayar && p.batasBayar.getTime() - Date.now() < 60_000) {
+    throw new Error("Sisa waktu bayar kurang dari 1 menit");
+  }
   const params = {
     transaction_details: {
       order_id: p.orderId,
@@ -38,7 +41,8 @@ export async function buatTransaksiSnap(p: ParamTransaksi) {
       ? {
           expiry: {
             unit: "minute",
-            duration: Math.max(1, Math.floor((p.batasBayar.getTime() - Date.now()) / 60000)),
+            // Dibulatkan ke bawah agar Snap tidak pernah berlaku melewati batas bayar.
+            duration: Math.floor((p.batasBayar.getTime() - Date.now()) / 60000),
           },
         }
       : {}),

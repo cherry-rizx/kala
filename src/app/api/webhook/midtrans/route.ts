@@ -42,6 +42,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Signature tidak valid" }, { status: 401 });
   }
 
-  await terapkanStatusMidtrans(body.order_id, body);
+  try {
+    await terapkanStatusMidtrans(body.order_id, body);
+  } catch (e) {
+    // 5xx membuat Midtrans mengirim ulang notifikasi, sehingga pembayaran yang
+    // gagal dicatat karena error sesaat tidak hilang.
+    console.error("Webhook Midtrans gagal diproses:", e instanceof Error ? e.message : e);
+    return NextResponse.json({ error: "Gagal memproses notifikasi" }, { status: 500 });
+  }
   return NextResponse.json({ ok: true });
 }

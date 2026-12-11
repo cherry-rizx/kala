@@ -54,11 +54,24 @@ async function HasilPembayaran({ searchParams }: { searchParams: SearchParams })
   }
 
   const denda = (pembayaran.jenis ?? "booking") === "denda";
+  // Pembayaran yang sudah masuk tetapi akan/sudah direfund bukan "gagal":
+  // jangan sampai pelanggan disuruh membayar lagi.
+  const direfund = ["refund", "partial_refund"].includes(pembayaran.status);
+  const perluRefund = pembayaran.status === "perlu_refund";
   const hasil: "berhasil" | "menunggu" | "gagal" =
-    pembayaran.status === "berhasil" ? "berhasil" : ["dibuat", "pending"].includes(pembayaran.status) ? "menunggu" : "gagal";
-  const judul = hasil === "berhasil" ? "Pembayaran Berhasil!" : hasil === "menunggu" ? "Menunggu Pembayaran" : "Pembayaran Belum Berhasil";
-  const sub =
-    hasil === "berhasil"
+    pembayaran.status === "berhasil" || direfund || perluRefund
+      ? "berhasil"
+      : ["dibuat", "pending"].includes(pembayaran.status) ? "menunggu" : "gagal";
+  const judul = direfund
+    ? "Pembayaran Sudah Direfund"
+    : perluRefund
+      ? "Pembayaran Diterima"
+      : hasil === "berhasil" ? "Pembayaran Berhasil!" : hasil === "menunggu" ? "Menunggu Pembayaran" : "Pembayaran Belum Berhasil";
+  const sub = direfund
+    ? "Dana pembayaran ini sudah dikembalikan ke kamu. Tidak perlu membayar lagi."
+    : perluRefund
+      ? "Tagihan ini ternyata sudah lunas sebelumnya, jadi pembayaran ini akan direfund oleh admin. Tidak perlu membayar lagi."
+      : hasil === "berhasil"
       ? denda
         ? "Denda kamu sudah lunas. Terima kasih!"
         : booking.status === "terkonfirmasi"

@@ -4,7 +4,7 @@ import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buatTransaksiSnap } from "@/lib/midtrans/snap";
 import { urlAplikasi } from "@/lib/app-url";
-import { cekStatusMidtransDetail, terapkanStatusMidtrans } from "@/lib/midtrans/status";
+import { cekStatusMidtransDetail, terapkanStatusAman } from "@/lib/midtrans/status";
 
 // Halaman bayar QRIS denda berlaku 60 menit. Tanpa batas ini Snap memakai
 // default 24 jam dan link lama terus dipakai ulang setelah mati.
@@ -66,7 +66,9 @@ export async function bayarDenda(bookingId: string): Promise<HasilBayar> {
         return { ok: false, error: "Status pembayaran sebelumnya belum bisa dipastikan. Coba lagi sebentar." };
       }
       if (cek.jenis === "ada") {
-        await terapkanStatusMidtrans(aktif.order_id, cek.status);
+        if (!(await terapkanStatusAman(aktif.order_id, cek.status))) {
+          return { ok: false, error: "Status pembayaran sebelumnya belum bisa disimpan. Coba lagi sebentar." };
+        }
         const st = cek.status.transaction_status;
         if (st === "pending") return { ok: true, redirectUrl: aktif.redirect_url };
         if (st === "settlement" || st === "capture") {
