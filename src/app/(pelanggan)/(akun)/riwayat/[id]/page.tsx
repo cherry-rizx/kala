@@ -22,7 +22,34 @@ type ItemDetail = {
   alat: { nama: string } | null;
 };
 
-type Langkah = { judul: string; keterangan?: string; selesai: boolean; gagal?: boolean };
+// selesai = hijau ✓, menunggu = kuning (tahap aktif yang belum kelar),
+// batal_refund = merah ✓ (dibatalkan, refund diproses), batal = merah ✕ (tanpa refund), belum = abu.
+type Keadaan = "selesai" | "menunggu" | "batal_refund" | "batal" | "belum";
+type Langkah = { judul: string; keterangan?: string; keadaan: Keadaan };
+
+const GAYA_LANGKAH: Record<Keadaan, { lingkaran: string; judul: string; ket: string }> = {
+  selesai: { lingkaran: "bg-kala", judul: "text-stone-950", ket: "text-stone-700" },
+  menunggu: { lingkaran: "bg-amber-400", judul: "text-stone-950", ket: "text-amber-800" },
+  batal_refund: { lingkaran: "bg-red-500", judul: "text-red-700", ket: "text-stone-700" },
+  batal: { lingkaran: "bg-red-500", judul: "text-red-700", ket: "text-stone-700" },
+  belum: { lingkaran: "border-2 border-stone-300 bg-white", judul: "text-stone-400", ket: "text-stone-400" },
+};
+
+function IkonLangkah({ keadaan }: { keadaan: Keadaan }) {
+  if (keadaan === "belum") return null;
+  if (keadaan === "menunggu") {
+    return (
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="7" /><path d="M12 8.5V12l2.5 1.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      {keadaan === "batal" ? <path d="M7 7l10 10M17 7 7 17" /> : <path d="m6 12.5 4 4 8-9" />}
+    </svg>
+  );
+}
 
 const BANNER: Record<string, { teks: string; sub: string; warna: string }> = {
   menunggu_bayar: { teks: "Menunggu pembayaran uang booking", sub: "Selesaikan pembayaran sebelum batas waktu agar booking tidak dibatalkan otomatis.", warna: "bg-amber-50 text-amber-950" },
@@ -44,12 +71,22 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
   await sinkronkanBookingMenunggu(user.id);
 
   // RLS memastikan booking orang lain tidak terbaca (hasilnya kosong -> 404).
+  // Waktu pembayaran dibaca paralel lewat server (tabel pembayaran tidak
+  // terbuka untuk pelanggan) dan hanya dipakai bila booking lolos RLS.
   const supabase = await createSessionClient();
-  const { data: b, error } = await supabase
-    .from("booking")
-    .select("id, status, tanggal_mulai, tanggal_selesai, batas_bayar, created_at, jumlah_booking, total_sewa, refund_jumlah, refund_at, denda_jumlah, denda_dibayar_via, denda_lunas_at, items:booking_item(id, jumlah, denda_jumlah, denda_persen, denda_catatan, alat:alat_id(nama))")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: b, error }, { data: bayar }] = await Promise.all([
+    supabase
+      .from("booking")
+      .select("id, status, tanggal_mulai, tanggal_selesai, batas_bayar, created_at, jumlah_booking, total_sewa, refund_jumlah, refund_at, denda_jumlah, denda_dibayar_via, denda_lunas_at, items:booking_item(id, jumlah, denda_jumlah, denda_persen, denda_catatan, alat:alat_id(nama))")
+      .eq("id", id)
+      .maybeSingle(),
+    createAdminClient()
+      .from("booking_pembayaran")
+      .select("jenis, jumlah, status, updated_at")
+      .eq("booking_id", id)
+      .in("status", ["berhasil", "refund", "partial_refund"])
+      .order("updated_at", { ascending: true }),
+  ]);
   if (error) {
     console.error("Gagal memuat detail booking:", error.message);
     return <p className="mt-6 text-red-600">Detail booking belum dapat dimuat. Coba muat ulang halaman.</p>;
@@ -58,15 +95,6 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
 
   const items = (b.items ?? []) as unknown as ItemDetail[];
   const foto = items.map((i) => fotoAlat(i.alat?.nama ?? "")).find(Boolean) ?? null;
-
-  // Waktu pembayaran berhasil dibaca di server (tabel pembayaran tidak
-  // terbuka untuk pelanggan); booking sudah dipastikan milik user di atas.
-  const { data: bayar } = await createAdminClient()
-    .from("booking_pembayaran")
-    .select("jenis, jumlah, status, updated_at")
-    .eq("booking_id", b.id)
-    .in("status", ["berhasil", "refund", "partial_refund"])
-    .order("updated_at", { ascending: true });
   const bayarBooking = (bayar ?? []).find((p) => (p.jenis ?? "booking") === "booking");
 
   const status = b.status as string;
@@ -74,27 +102,36 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
   const sudahDiambil = ["sedang_disewa", "menunggu_denda", "selesai"].includes(status);
   const denda = Number(b.denda_jumlah ?? 0);
 
+  const refund = Number(b.refund_jumlah ?? 0);
   const langkah: Langkah[] = [
-    { judul: "Booking Dibuat", keterangan: `${waktuWIB(b.created_at)} WIB`, selesai: true },
-    {
-      judul: "Pembayaran Berhasil",
-      keterangan: bayarBooking ? `${waktuWIB(bayarBooking.updated_at)} WIB` : status === "menunggu_bayar" && b.batas_bayar ? `Bayar sebelum ${waktuWIB(b.batas_bayar)} WIB` : undefined,
-      selesai: sudahBayar,
-    },
+    { judul: "Booking Dibuat", keterangan: `${waktuWIB(b.created_at)} WIB`, keadaan: "selesai" },
+    sudahBayar
+      ? { judul: "Pembayaran Berhasil", keterangan: bayarBooking ? `${waktuWIB(bayarBooking.updated_at)} WIB` : undefined, keadaan: "selesai" }
+      : status === "menunggu_bayar"
+        ? { judul: "Menunggu Pembayaran", keterangan: b.batas_bayar ? `Bayar sebelum ${waktuWIB(b.batas_bayar)} WIB` : undefined, keadaan: "menunggu" }
+        : { judul: "Pembayaran", keadaan: "belum" },
   ];
   if (status === "dibatalkan" || status === "hangus" || status === "menunggu_refund") {
-    langkah.push({
-      judul: status === "hangus" ? "Hangus" : status === "menunggu_refund" ? "Menunggu Refund" : "Dibatalkan",
-      keterangan: Number(b.refund_jumlah) > 0
-        ? `Refund ${rupiah(Number(b.refund_jumlah))}${b.refund_at ? ` · ${waktuWIB(b.refund_at)} WIB` : ""}`
-        : undefined,
-      selesai: true,
-      gagal: true,
-    });
+    const infoRefund = refund > 0 ? `Refund ${rupiah(refund)}${b.refund_at ? ` · ${waktuWIB(b.refund_at)} WIB` : ""}` : undefined;
+    langkah.push(
+      status === "menunggu_refund"
+        ? { judul: "Dibatalkan · Menunggu Refund", keterangan: infoRefund, keadaan: "menunggu" }
+        : status === "dibatalkan" && refund > 0
+          ? { judul: "Dibatalkan · Refund Diproses", keterangan: infoRefund, keadaan: "batal_refund" }
+          : { judul: status === "hangus" ? "Hangus · Tanpa Refund" : "Dibatalkan · Tanpa Refund", keadaan: "batal" },
+    );
   } else {
     langkah.push(
-      { judul: "Siap Diambil", keterangan: `Mulai ${tanggalID(b.tanggal_mulai)}`, selesai: sudahBayar },
-      { judul: "Sedang Disewa", keterangan: `Kembali paling lambat ${tanggalID(b.tanggal_selesai)}`, selesai: sudahDiambil },
+      {
+        judul: "Siap Diambil",
+        keterangan: `Mulai ${tanggalID(b.tanggal_mulai)}`,
+        keadaan: sudahDiambil ? "selesai" : status === "terkonfirmasi" ? "menunggu" : "belum",
+      },
+      {
+        judul: "Sedang Disewa",
+        keterangan: `Kembali paling lambat ${tanggalID(b.tanggal_selesai)}`,
+        keadaan: status === "sedang_disewa" ? "menunggu" : ["menunggu_denda", "selesai"].includes(status) ? "selesai" : "belum",
+      },
     );
     if (denda > 0) {
       langkah.push({
@@ -102,10 +139,10 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
         keterangan: status === "selesai" && b.denda_lunas_at
           ? `${b.denda_dibayar_via === "qris" ? "QRIS" : "Tunai"} · ${waktuWIB(b.denda_lunas_at)} WIB`
           : rupiah(denda),
-        selesai: status === "selesai",
+        keadaan: status === "selesai" ? "selesai" : status === "menunggu_denda" ? "menunggu" : "belum",
       });
     }
-    langkah.push({ judul: "Selesai", selesai: status === "selesai" });
+    langkah.push({ judul: "Selesai", keadaan: status === "selesai" ? "selesai" : "belum" });
   }
 
   const banner = BANNER[status];
@@ -184,22 +221,18 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
         </dl>
 
         <ol aria-label="Status booking" className="relative ml-3 space-y-6 border-l-2 border-stone-300 pl-7 @3xl:col-span-2 @5xl:col-span-1 @5xl:mt-4">
-          {langkah.map((l) => (
-            <li key={l.judul} className="relative">
-              <span
-                aria-hidden
-                className={`absolute -left-[39px] top-0 flex size-6 items-center justify-center rounded-full ${l.selesai ? (l.gagal ? "bg-red-500" : "bg-kala") : "border-2 border-stone-300 bg-white"}`}
-              >
-                {l.selesai && (
-                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                    {l.gagal ? <path d="M7 7l10 10M17 7 7 17" /> : <path d="m6 12.5 4 4 8-9" />}
-                  </svg>
-                )}
-              </span>
-              <p className={`font-semibold ${l.selesai ? "text-stone-950" : "text-stone-400"}`}>{l.judul}</p>
-              {l.keterangan && <p className={`text-sm ${l.selesai ? "text-stone-700" : "text-stone-400"}`}>{l.keterangan}</p>}
-            </li>
-          ))}
+          {langkah.map((l) => {
+            const gaya = GAYA_LANGKAH[l.keadaan];
+            return (
+              <li key={l.judul} className="relative" aria-current={l.keadaan === "menunggu" ? "step" : undefined}>
+                <span aria-hidden className={`absolute -left-[39px] top-0 flex size-6 items-center justify-center rounded-full ${gaya.lingkaran}`}>
+                  <IkonLangkah keadaan={l.keadaan} />
+                </span>
+                <p className={`font-semibold ${gaya.judul}`}>{l.judul}</p>
+                {l.keterangan && <p className={`text-sm ${gaya.ket}`}>{l.keterangan}</p>}
+              </li>
+            );
+          })}
         </ol>
       </div>
 

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { wajibAdmin } from "@/lib/auth/admin";
+import AutoRefresh from "@/components/auto-refresh";
 import { sinkronkanBookingMenunggu } from "@/lib/midtrans/status";
 import { ambilDataAdmin } from "@/lib/admin/statistik";
 import { kodeBooking, rupiah, waktuWIB } from "@/lib/format";
@@ -144,6 +145,7 @@ export default function KelolaPembayaranPage({ searchParams }: { searchParams: S
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
       <h1 className="text-2xl font-bold text-stone-950">Kelola Pembayaran</h1>
       <p className="mt-1 text-sm text-stone-600">Riwayat transaksi uang booking dan denda dari Midtrans.</p>
+      <div className="mt-2"><AutoRefresh /></div>
       <Suspense fallback={<p className="mt-6 text-stone-600">Memuat pembayaran...</p>}>
         <DaftarPembayaran searchParams={searchParams} />
       </Suspense>

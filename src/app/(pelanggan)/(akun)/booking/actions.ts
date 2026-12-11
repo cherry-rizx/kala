@@ -3,12 +3,15 @@
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/session";
+import { MAKS_HARI_KE_DEPAN, MAKS_JUMLAH_PER_ALAT, MAKS_LAMA_SEWA, tambahHari } from "@/lib/booking/rules";
 
 const BATAS_BAYAR_MENIT = 60; // asumsi sementara, nanti dikonfirmasi
 const BIAYA_BOOKING = 20000;
 // Booking belum dibayar menahan stok sampai batas bayar; batasi per akun
 // agar satu pengguna tidak bisa mengunci seluruh stok tanpa membayar.
 const MAKS_BOOKING_BELUM_DIBAYAR = 3;
+// Batas agar satu akun tidak bisa menimbun stok lama atau jauh ke depan.
+// Nilai yang sama dipakai form di booking-form.tsx (lib/booking/rules.ts).
 
 type ItemBooking = { alatId: string; jumlah: number; opsiPilihan?: Record<string, string> };
 type ProdukBooking = {
@@ -85,6 +88,12 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
   if (input.tanggalSelesai < input.tanggalMulai) {
     return { ok: false, error: "Tanggal selesai harus sama atau setelah tanggal mulai" };
   }
+  if (input.tanggalMulai > tambahHari(hariIniWIB(), MAKS_HARI_KE_DEPAN)) {
+    return { ok: false, error: `Booking paling jauh ${MAKS_HARI_KE_DEPAN} hari dari hari ini` };
+  }
+  if (input.tanggalSelesai > tambahHari(input.tanggalMulai, MAKS_LAMA_SEWA - 1)) {
+    return { ok: false, error: `Lama sewa maksimal ${MAKS_LAMA_SEWA} hari per booking` };
+  }
   if (!["alat_satuan", "tektok", "rombongan", "camp"].includes(input.jenisPaket)
       || !Number.isInteger(input.jumlahPeserta) || input.jumlahPeserta < 1) {
     return { ok: false, error: "Pilihan paket atau jumlah pendaki tidak valid" };
@@ -94,6 +103,9 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
   }
   if (input.items.some((i) => !Number.isInteger(i.jumlah) || i.jumlah <= 0)) {
     return { ok: false, error: "Jumlah alat tidak valid" };
+  }
+  if (input.items.some((i) => i.jumlah > MAKS_JUMLAH_PER_ALAT)) {
+    return { ok: false, error: `Maksimal ${MAKS_JUMLAH_PER_ALAT} unit per alat dalam satu booking` };
   }
 
   const admin = createAdminClient();

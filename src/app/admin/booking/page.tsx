@@ -11,6 +11,8 @@ import TombolKembali from "../tombol-kembali";
 import TombolLunasiDenda from "../tombol-lunasi-denda";
 import TombolNoShow from "../tombol-no-show";
 import TombolKonfirmasiPembayaran from "../tombol-konfirmasi-pembayaran";
+import AutoRefresh from "@/components/auto-refresh";
+import { kodeBooking, waktuWIB } from "@/lib/format";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -27,46 +29,22 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
   const filter = filterParam === "perlu" || isBookingStatus(filterParam) ? filterParam : "semua";
   const cari = ambilParam(params.q).slice(0, 80);
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
+  // Satu query untuk semua data kartu (dulu 5 query berurutan). Urut dari
+  // booking yang paling baru masuk agar pesanan baru mudah ditemukan.
+  const { data, error } = await createAdminClient()
     .from("booking")
-    .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, items:booking_item(id, jumlah, harga_satuan, alat:alat_id(nama, harga_barang))")
-    .order("tanggal_mulai", { ascending: false });
+    .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, refund_jumlah, denda_jumlah, jenis_paket, jumlah_peserta, items:booking_item(id, jumlah, harga_satuan, harga_barang_satuan, skema_harga, alat:alat_id(nama, harga_barang))")
+    .order("created_at", { ascending: false });
 
   if (error) return <p className="text-red-600">Gagal memuat data: {error.message}</p>;
   if (!data || data.length === 0) return <p className="mt-6 text-gray-600">Belum ada booking.</p>;
 
-  // Kolom refund/denda ditambahkan oleh migrasi opsional; data booking utama
-  // tetap bisa ditampilkan sebelum migrasi tersebut dijalankan.
-  const { data: nilaiTambahan } = await admin
-    .from("booking")
-    .select("id, refund_jumlah, denda_jumlah")
-    .in("id", data.map((booking) => booking.id));
-  const { data: detailPaket } = await admin
-    .from("booking")
-    .select("id, jenis_paket, jumlah_peserta")
-    .in("id", data.map((booking) => booking.id));
-  const idItem = data.flatMap((booking) =>
-    ((booking.items ?? []) as unknown as { id: string }[]).map((item) => item.id)
-  );
-  const { data: skemaSnapshot } = idItem.length
-    ? await admin.from("booking_item").select("id, skema_harga, opsi_pilihan").in("id", idItem)
-    : { data: [] };
-  const skemaPerItem = new Map(
-    (skemaSnapshot ?? []).map((item) => [item.id, item.skema_harga as string])
-  );
-  const { data: hargaSnapshot } = idItem.length
-    ? await admin.from("booking_item").select("id, harga_barang_satuan").in("id", idItem)
-    : { data: [] };
-  const nilaiPerBooking = new Map(
-    (nilaiTambahan ?? []).map((booking) => [booking.id, booking])
-  );
-  const paketPerBooking = new Map(
-    (detailPaket ?? []).map((booking) => [booking.id, booking])
-  );
-  const hargaPerItem = new Map(
-    (hargaSnapshot ?? []).map((item) => [item.id, Number(item.harga_barang_satuan)])
-  );
+  type ItemMentah = { id: string; skema_harga: string | null; harga_barang_satuan: number | null };
+  const semuaItem = data.flatMap((booking) => (booking.items ?? []) as unknown as ItemMentah[]);
+  const skemaPerItem = new Map(semuaItem.map((item) => [item.id, (item.skema_harga ?? "harian") as string]));
+  const hargaPerItem = new Map(semuaItem.map((item) => [item.id, Number(item.harga_barang_satuan ?? 0)]));
+  const nilaiPerBooking = new Map(data.map((booking) => [booking.id, booking]));
+  const paketPerBooking = new Map(data.map((booking) => [booking.id, booking]));
   type ItemAdmin = { id: string; jumlah: number; harga_satuan: number; alat: { nama: string; harga_barang: number } };
   type BookingAdmin = {
     id: string;
@@ -74,6 +52,7 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
     status: string;
     tanggal_mulai: string;
     tanggal_selesai: string;
+    created_at: string;
     items: ItemAdmin[] | null;
     jenis_paket?: string;
     jumlah_peserta?: number;
@@ -149,7 +128,12 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
         const denda = Number(nilai?.denda_jumlah ?? 0);
         return (
         <div key={b.id} className="rounded-xl bg-white p-4 shadow-sm">
-          <p className="font-semibold text-stone-900">{b.nama_pelanggan}</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <p className="font-semibold text-stone-900">{b.nama_pelanggan}</p>
+            <p className="text-xs text-stone-500">
+              <span className="font-mono">{kodeBooking(b.id)}</span> · Masuk {waktuWIB(b.created_at)} WIB
+            </p>
+          </div>
           {paket?.jenis_paket && paket.jenis_paket !== "alat_satuan" && (
             <p className="text-sm text-gray-600">
               Paket {paket.jenis_paket === "camp" ? "Camp" : paket.jenis_paket === "rombongan" ? "Rombongan" : "Tektok"}
@@ -214,6 +198,7 @@ export default function KelolaBookingPage({ searchParams }: { searchParams: Sear
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 lg:py-10">
       <h1 className="text-2xl font-bold text-stone-950">Kelola Booking</h1>
       <p className="mt-1 text-sm text-stone-600">Pantau dan proses pesanan pelanggan, termasuk antrian refund.</p>
+      <div className="mt-2"><AutoRefresh /></div>
       <Suspense fallback={<p className="mt-6 text-gray-600">Memuat...</p>}>
         <DaftarBooking searchParams={searchParams} />
       </Suspense>

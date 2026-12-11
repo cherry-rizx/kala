@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { fotoAlat, galeriAlat } from "@/lib/foto-alat";
+import { MAKS_HARI_KE_DEPAN, MAKS_JUMLAH_PER_ALAT, MAKS_LAMA_SEWA, tambahHari } from "@/lib/booking/rules";
 import GaleriFoto from "@/components/galeri-foto";
+import PopupKetentuan from "@/components/popup-ketentuan";
 import { buatBooking } from "./actions";
 import { bayarBooking } from "./pembayaran";
 
@@ -36,7 +38,8 @@ function keteranganHarga(item: AlatItem) {
 }
 
 function batasJumlah(item: AlatItem) {
-  return item.jenis_barang === "paket" ? 1 : item.stok_dikelola ? item.stok_total : 50;
+  if (item.jenis_barang === "paket") return 1;
+  return Math.min(item.stok_dikelola ? item.stok_total : MAKS_JUMLAH_PER_ALAT, MAKS_JUMLAH_PER_ALAT);
 }
 
 // Panel detail alat (desain "Detail Alat"): foto besar, deskripsi, stok,
@@ -158,7 +161,7 @@ function KartuProduk({
             <div className="flex items-center gap-2 rounded-xl border border-stone-200 p-1">
               <button type="button" aria-label={`Kurangi ${item.nama}`} onClick={() => onUbah(jumlah - 1)} disabled={jumlah <= 0} className="flex size-8 items-center justify-center rounded-lg text-lg font-semibold text-stone-600 transition hover:bg-stone-100 disabled:opacity-30">−</button>
               <span className="min-w-5 text-center text-sm font-bold tabular-nums">{jumlah}</span>
-              <button type="button" aria-label={`Tambah ${item.nama}`} onClick={() => onUbah(jumlah + 1)} disabled={item.stok_dikelola ? jumlah >= item.stok_total : jumlah >= 50} className="flex size-8 items-center justify-center rounded-lg bg-kala text-lg font-semibold text-white transition hover:bg-kala-tua disabled:opacity-30">+</button>
+              <button type="button" aria-label={`Tambah ${item.nama}`} onClick={() => onUbah(jumlah + 1)} disabled={jumlah >= batasJumlah(item)} className="flex size-8 items-center justify-center rounded-lg bg-kala text-lg font-semibold text-white transition hover:bg-kala-tua disabled:opacity-30">+</button>
             </div>
           )}
         </div>
@@ -189,6 +192,9 @@ export default function BookingForm({
   const [jumlah, setJumlah] = useState<Record<string, number>>({});
   const [varianPilihan, setVarianPilihan] = useState<Record<string, Record<string, string>>>({});
   const [setujuKetentuan, setSetujuKetentuan] = useState(false);
+  const [bukaKetentuan, setBukaKetentuan] = useState(false);
+  const tutupKetentuan = useCallback(() => setBukaKetentuan(false), []);
+  const setujuiKetentuan = useCallback(() => setSetujuKetentuan(true), []);
   const [loading, setLoading] = useState(false);
   const [pesan, setPesan] = useState<{ tipe: "error" | "sukses"; teks: string } | null>(null);
   const [bookingId, setBookingId] = useState<string | null>(null);
@@ -244,7 +250,7 @@ export default function BookingForm({
       ...(produk.jenis_barang === "paket"
         ? Object.fromEntries(alat.filter((item) => item.jenis_barang === "paket").map((item) => [item.id, 0]))
         : sebelumnya),
-      [alatId]: produk.jenis_barang === "paket" ? Math.min(1, Math.max(0, nilai)) : Math.min(produk.stok_dikelola ? produk.stok_total : 50, Math.max(0, nilai)),
+      [alatId]: produk.jenis_barang === "paket" ? Math.min(1, Math.max(0, nilai)) : Math.min(batasJumlah(produk), Math.max(0, nilai)),
     }));
   }
 
@@ -494,16 +500,21 @@ export default function BookingForm({
               />
             </label>
 
+            <p className="-mb-3 text-[11px] text-stone-500">
+              Maks. {MAKS_LAMA_SEWA} hari per booking, paling jauh {MAKS_HARI_KE_DEPAN} hari ke depan, {MAKS_JUMLAH_PER_ALAT} unit per alat.
+            </p>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-stone-700">Mulai sewa</span>
                 <input
                   type="date"
                   min={hariIni}
+                  max={tambahHari(hariIni, MAKS_HARI_KE_DEPAN)}
                   value={tanggalMulai}
                   onChange={(event) => {
-                    setTanggalMulai(event.target.value);
-                    if (tanggalSelesai < event.target.value) setTanggalSelesai(event.target.value);
+                    const mulai = event.target.value;
+                    setTanggalMulai(mulai);
+                    if (mulai && (tanggalSelesai < mulai || tanggalSelesai > tambahHari(mulai, MAKS_LAMA_SEWA - 1))) setTanggalSelesai(mulai);
                   }}
                   required
                   className="w-full min-w-0 rounded-xl border border-stone-200 px-2 py-2.5 text-xs outline-none focus:border-kala-tua focus:ring-2 focus:ring-kala-tua/10"
@@ -514,6 +525,7 @@ export default function BookingForm({
                 <input
                   type="date"
                   min={tanggalMulai || hariIni}
+                  max={tanggalMulai ? tambahHari(tanggalMulai, MAKS_LAMA_SEWA - 1) : undefined}
                   value={tanggalSelesai}
                   onChange={(event) => setTanggalSelesai(event.target.value)}
                   required
@@ -563,30 +575,30 @@ export default function BookingForm({
               </div>
             </div>
 
-            {ketentuan ? (
-              <details className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-700">
-                <summary className="cursor-pointer font-semibold text-stone-800">
-                  Baca ketentuan sewa (versi {ketentuan.versi})
-                </summary>
-                <div className="mt-2 max-h-60 overflow-y-auto whitespace-pre-line leading-5">
-                  {ketentuan.isi.trim()}
-                </div>
-              </details>
-            ) : (
+            {!ketentuan ? (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
                 Ketentuan sewa belum tersedia; booking belum dapat dibuat.
               </p>
+            ) : setujuKetentuan ? (
+              <div className="flex items-start justify-between gap-3 rounded-xl bg-kala-muda px-3 py-2.5 text-xs text-stone-800">
+                <span className="flex items-center gap-2 font-semibold">
+                  <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0 text-kala-tua" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                  Ketentuan sewa disetujui (versi {ketentuan.versi})
+                </span>
+                <button type="button" onClick={() => setBukaKetentuan(true)} className="shrink-0 font-semibold text-kala-tua underline">
+                  Baca lagi
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setBukaKetentuan(true)}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-kala px-3 py-2.5 text-left text-xs font-semibold text-kala-tua hover:bg-kala-muda"
+              >
+                <span>Baca &amp; setujui ketentuan sewa (versi {ketentuan.versi})</span>
+                <span aria-hidden>→</span>
+              </button>
             )}
-
-            <label className="flex items-start gap-2 text-xs leading-5 text-stone-600">
-              <input
-                type="checkbox"
-                checked={setujuKetentuan}
-                onChange={(event) => setSetujuKetentuan(event.target.checked)}
-                className="mt-0.5 size-4 accent-kala-tua"
-              />
-              <span>Saya menyetujui ketentuan sewa, refund, dan denda.</span>
-            </label>
 
             <button
               type="submit"
@@ -637,6 +649,9 @@ export default function BookingForm({
             </button>
           </div>
         </div>
+      )}
+      {bukaKetentuan && ketentuan && (
+        <PopupKetentuan ketentuan={ketentuan} sudahSetuju={setujuKetentuan} onSetuju={setujuiKetentuan} onTutup={tutupKetentuan} />
       )}
       {itemDetail && (
         <DetailAlat

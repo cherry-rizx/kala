@@ -273,7 +273,21 @@ const BATAS_SNAP_MATI_MS = 25 * 60 * 60 * 1000;
 // satu kunjungan tidak memicu puluhan panggilan API untuk user lain.
 // Tanpa pelangganId (dashboard admin): semua order, yang tertua dulu, supaya
 // pembayaran yang sudah masuk tetap tercatat walau pelanggannya tidak kembali.
+// Pembatas frekuensi per server: dashboard admin auto-refresh tiap 15 detik,
+// jadi sinkron global cukup sekali per menit. Per pelanggan dibuat singkat
+// agar halaman hasil pembayaran tetap cepat menangkap status terbaru.
+const sinkronTerakhir = new Map<string, number>();
+const JEDA_SINKRON_ADMIN_MS = 60_000;
+const JEDA_SINKRON_PELANGGAN_MS = 10_000;
+
 export async function sinkronkanBookingMenunggu(pelangganId?: string) {
+  const kunci = pelangganId ?? "*admin*";
+  const jeda = pelangganId ? JEDA_SINKRON_PELANGGAN_MS : JEDA_SINKRON_ADMIN_MS;
+  const sekarang = Date.now();
+  if (sekarang - (sinkronTerakhir.get(kunci) ?? 0) < jeda) return;
+  sinkronTerakhir.set(kunci, sekarang);
+  if (sinkronTerakhir.size > 1000) sinkronTerakhir.clear();
+
   const admin = createAdminClient();
   let query = admin
     .from("booking_pembayaran")

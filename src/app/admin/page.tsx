@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import BadgeStatus from "@/components/badge-status";
 import { wajibAdmin } from "@/lib/auth/admin";
+import AutoRefresh from "@/components/auto-refresh";
 import { sinkronkanBookingMenunggu } from "@/lib/midtrans/status";
 import { ambilDataAdmin, perluTindakan, STATUS_AKTIF } from "@/lib/admin/statistik";
 import { kodeBooking, rupiah, tanggalID } from "@/lib/format";
@@ -111,6 +112,7 @@ export default function DashboardAdminPage() {
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
       <h1 className="text-2xl font-bold text-stone-950">Dashboard Admin</h1>
       <p className="mt-1 text-sm text-stone-600">Ringkasan aktivitas penyewaan KALA.</p>
+      <div className="mt-2"><AutoRefresh /></div>
       <Suspense fallback={<p className="mt-6 text-stone-600">Memuat dashboard...</p>}>
         <IsiDashboard />
       </Suspense>
