@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# aset desain lokal (Excel, ekspor Figma) — repo publik, jangan di-commit
+/asset kala/
