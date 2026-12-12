@@ -3,9 +3,9 @@
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/session";
-import { MAKS_HARI_KE_DEPAN, MAKS_JUMLAH_PER_ALAT, MAKS_LAMA_SEWA, tambahHari } from "@/lib/booking/rules";
+import { MAKS_HARI_KE_DEPAN, MAKS_JUMLAH_PER_ALAT, MAKS_LAMA_SEWA, jumlahTanggalKalender, labelDurasiPaket, tambahHari } from "@/lib/booking/rules";
 
-const BATAS_BAYAR_MENIT = 60; // asumsi sementara, nanti dikonfirmasi
+const BATAS_BAYAR_MENIT = 30;
 const BIAYA_BOOKING = 20000;
 // Booking belum dibayar menahan stok sampai batas bayar; batasi per akun
 // agar satu pengguna tidak bisa mengunci seluruh stok tanpa membayar.
@@ -91,7 +91,7 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
   if (input.tanggalMulai > tambahHari(hariIniWIB(), MAKS_HARI_KE_DEPAN)) {
     return { ok: false, error: `Booking paling jauh ${MAKS_HARI_KE_DEPAN} hari dari hari ini` };
   }
-  if (input.tanggalSelesai > tambahHari(input.tanggalMulai, MAKS_LAMA_SEWA - 1)) {
+  if (input.tanggalSelesai > tambahHari(input.tanggalMulai, MAKS_LAMA_SEWA)) {
     return { ok: false, error: `Lama sewa maksimal ${MAKS_LAMA_SEWA} hari per booking` };
   }
   if (!["alat_satuan", "tektok", "rombongan", "camp"].includes(input.jenisPaket)
@@ -176,15 +176,16 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
   if (input.jenisPaket !== jenisPaket) {
     return { ok: false, error: "Pilihan paket berubah. Muat ulang katalog." };
   }
-  const lamaSewa = (Date.parse(`${input.tanggalSelesai}T00:00:00Z`) - Date.parse(`${input.tanggalMulai}T00:00:00Z`)) / 86400000 + 1;
+  // Durasi paket dan tarif sekali sewa memakai hari kalender (paket 3 hari = ambil 12, kembali 14).
+  const hariKalender = jumlahTanggalKalender(input.tanggalMulai, input.tanggalSelesai);
   for (const item of input.items) {
     const product = produk.find((entry) => entry.id === item.alatId);
     if (!product) return { ok: false, error: "Ada barang yang sudah tidak tersedia. Muat ulang katalog." };
-    if (product.skema_harga === "paket" && product.durasi_hari !== null && lamaSewa !== product.durasi_hari) {
-      return { ok: false, error: `Paket ini harus dibooking selama ${product.durasi_hari} hari` };
+    if (product.skema_harga === "paket" && product.durasi_hari !== null && hariKalender !== product.durasi_hari) {
+      return { ok: false, error: `Paket ini harus dibooking ${labelDurasiPaket(product.durasi_hari)}` };
     }
-    if (product.skema_harga === "sekali_sewa" && product.durasi_hari !== null && lamaSewa > product.durasi_hari) {
-      return { ok: false, error: `${product.nama} hanya bisa disewa maksimal ${product.durasi_hari} hari per tarif` };
+    if (product.skema_harga === "sekali_sewa" && product.durasi_hari !== null && hariKalender > product.durasi_hari) {
+      return { ok: false, error: `${product.nama} hanya bisa disewa maksimal ${labelDurasiPaket(product.durasi_hari)} per tarif` };
     }
     const requiredOptions = product.opsi_varian ?? {};
     const selectedOptions = item.opsiPilihan ?? {};

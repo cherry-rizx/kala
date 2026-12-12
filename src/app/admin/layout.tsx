@@ -7,6 +7,7 @@ const MENU: ItemMenu[] = [
   { href: "/admin/alat", label: "Kelola Alat", ikon: "alat" },
   { href: "/admin/denda", label: "Denda", ikon: "denda" },
   { href: "/admin/pengguna", label: "Pengguna", ikon: "pengguna" },
+  { href: "/gudang", label: "Gudang", ikon: "alat" },
   { href: "/admin/laporan", label: "Laporan", ikon: "laporan" },
 ];
 

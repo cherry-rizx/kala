@@ -4,6 +4,14 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { waktuWIB } from "@/lib/format";
 import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
 import type { User } from "@supabase/supabase-js";
+import { LABEL_PERAN, peranDari, type Peran } from "@/lib/auth/peran";
+import TombolPeran from "./tombol-peran";
+
+const WARNA_PERAN: Record<Peran, string> = {
+  admin: "bg-sky-200 text-sky-950",
+  gudang: "bg-amber-200 text-amber-950",
+  pelanggan: "bg-kala-lime text-stone-900",
+};
 
 async function DaftarPengguna() {
   await wajibAdmin();
@@ -30,14 +38,16 @@ async function DaftarPengguna() {
   const jumlahBooking = new Map<string, number>();
   for (const b of bookings ?? []) jumlahBooking.set(b.pelanggan_id, (jumlahBooking.get(b.pelanggan_id) ?? 0) + 1);
   const pengguna = [...semuaAkun].sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const jumlahAdmin = pengguna.filter((u) => u.app_metadata?.role === "admin").length;
+  const jumlahAdmin = pengguna.filter((u) => peranDari(u) === "admin").length;
+  const jumlahGudang = pengguna.filter((u) => peranDari(u) === "gudang").length;
 
   return (
     <>
-      <section aria-label="Ringkasan pengguna" className="mt-6 grid gap-4 @2xl:grid-cols-3">
+      <section aria-label="Ringkasan pengguna" className="mt-6 grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-4">
         {[
           { label: "Total akun", nilai: pengguna.length },
-          { label: "Pelanggan", nilai: pengguna.length - jumlahAdmin },
+          { label: "Pelanggan", nilai: pengguna.length - jumlahAdmin - jumlahGudang },
+          { label: "Petugas Gudang", nilai: jumlahGudang },
           { label: "Admin", nilai: jumlahAdmin },
         ].map((k) => (
           <div key={k.label} className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
@@ -52,24 +62,29 @@ async function DaftarPengguna() {
         {/* HP: kartu per akun. */}
         <ul className="flex flex-col gap-2 @4xl:hidden">
           {pengguna.map((u) => {
-            const isAdmin = u.app_metadata?.role === "admin";
+            const peran = peranDari(u);
             return (
               <li key={u.id} className="rounded-xl bg-white p-3 text-sm">
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 break-all font-semibold text-stone-900">{u.email ?? "-"}</p>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${isAdmin ? "bg-sky-200 text-sky-950" : "bg-kala-lime text-stone-900"}`}>
-                    {isAdmin ? "Admin" : "Pelanggan"}
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${WARNA_PERAN[peran]}`}>
+                    {LABEL_PERAN[peran]}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-stone-600">
                   {jumlahBooking.get(u.id) ?? 0} booking · daftar {waktuWIB(u.created_at)}
                 </p>
                 <p className="text-xs text-stone-500">Login terakhir: {u.last_sign_in_at ? waktuWIB(u.last_sign_in_at) : "belum pernah"}</p>
+                {peran !== "admin" && (
+                  <div className="mt-2 text-kala-tua">
+                    <TombolPeran userId={u.id} email={u.email ?? u.id} gudang={peran === "gudang"} />
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
-        <table className="w-full min-w-[680px] text-left text-sm text-white @max-4xl:hidden">
+        <table className="w-full min-w-[820px] text-left text-sm text-white @max-4xl:hidden">
           <thead className="text-xs text-white/70">
             <tr className="border-b border-white/15">
               <th className="px-3 py-2 font-semibold">Email</th>
@@ -77,22 +92,26 @@ async function DaftarPengguna() {
               <th className="px-3 py-2 font-semibold">Booking</th>
               <th className="px-3 py-2 font-semibold">Terdaftar</th>
               <th className="px-3 py-2 font-semibold">Login terakhir</th>
+              <th className="px-3 py-2 font-semibold">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {pengguna.map((u) => {
-              const isAdmin = u.app_metadata?.role === "admin";
+              const peran = peranDari(u);
               return (
                 <tr key={u.id} className="border-b border-white/10 last:border-0">
                   <td className="px-3 py-2.5 font-medium">{u.email ?? "-"}</td>
                   <td className="px-3 py-2.5">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${isAdmin ? "bg-sky-200 text-sky-950" : "bg-kala-lime text-stone-900"}`}>
-                      {isAdmin ? "Admin" : "Pelanggan"}
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${WARNA_PERAN[peran]}`}>
+                      {LABEL_PERAN[peran]}
                     </span>
                   </td>
                   <td className="px-3 py-2.5">{jumlahBooking.get(u.id) ?? 0}</td>
                   <td className="px-3 py-2.5 text-white/80">{waktuWIB(u.created_at)}</td>
                   <td className="px-3 py-2.5 text-white/80">{u.last_sign_in_at ? waktuWIB(u.last_sign_in_at) : "Belum pernah"}</td>
+                  <td className="px-3 py-2.5">
+                    {peran !== "admin" && <TombolPeran userId={u.id} email={u.email ?? u.id} gudang={peran === "gudang"} />}
+                  </td>
                 </tr>
               );
             })}
@@ -100,7 +119,7 @@ async function DaftarPengguna() {
         </table>
       </div>
       <p className="mt-3 text-xs text-stone-500">
-        Peran admin diatur di Supabase (app_metadata.role). Menghapus akun dilakukan dari dashboard Supabase agar riwayat booking tetap utuh.
+        Petugas Gudang bisa diatur dari tabel ini. Peran admin tetap diatur di Supabase (app_metadata.role). Menghapus akun dilakukan dari dashboard Supabase agar riwayat booking tetap utuh.
       </p>
     </>
   );
@@ -110,7 +129,7 @@ export default function PenggunaPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
       <h1 className="text-2xl font-bold text-stone-950">Pengguna</h1>
-      <p className="mt-1 text-sm text-stone-600">Kelola akun pelanggan dan admin.</p>
+      <p className="mt-1 text-sm text-stone-600">Kelola akun pelanggan, petugas gudang, dan admin.</p>
       <Suspense fallback={<p className="mt-6 text-stone-600">Memuat pengguna...</p>}>
         <DaftarPengguna />
       </Suspense>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { fotoAlat, galeriAlat } from "@/lib/foto-alat";
-import { MAKS_HARI_KE_DEPAN, MAKS_JUMLAH_PER_ALAT, MAKS_LAMA_SEWA, tambahHari } from "@/lib/booking/rules";
+import { MAKS_HARI_KE_DEPAN, MAKS_JUMLAH_PER_ALAT, MAKS_LAMA_SEWA, jumlahTanggalKalender, labelDurasiPaket, lamaSewaHari, tambahHari } from "@/lib/booking/rules";
 import GaleriFoto from "@/components/galeri-foto";
 import PopupKetentuan from "@/components/popup-ketentuan";
 import { buatBooking } from "./actions";
@@ -34,7 +34,7 @@ function rupiah(nilai: number) {
 }
 
 function keteranganHarga(item: AlatItem) {
-  return item.skema_harga === "harian" ? "per unit / hari" : item.skema_harga === "sekali_sewa" ? `sekali sewa${item.durasi_hari ? ` · maks ${item.durasi_hari} hari` : ""}` : item.skema_harga === "paket" ? `${item.durasi_hari} hari · harga paket` : "beli putus · dibayar di toko";
+  return item.skema_harga === "harian" ? "per unit / hari" : item.skema_harga === "sekali_sewa" ? `sekali sewa${item.durasi_hari ? ` · maks ${labelDurasiPaket(item.durasi_hari)}` : ""}` : item.skema_harga === "paket" ? `${item.durasi_hari ? labelDurasiPaket(item.durasi_hari) : "paket"} · harga paket` : "beli putus · dibayar di toko";
 }
 
 function batasJumlah(item: AlatItem) {
@@ -200,9 +200,10 @@ export default function BookingForm({
   const [pesan, setPesan] = useState<{ tipe: "error" | "sukses"; teks: string } | null>(null);
   const [bookingId, setBookingId] = useState<string | null>(null);
 
-  const lamaSewa = tanggalMulai && tanggalSelesai
-    ? Math.floor((Date.parse(`${tanggalSelesai}T00:00:00Z`) - Date.parse(`${tanggalMulai}T00:00:00Z`)) / 86400000) + 1
-    : 0;
+  // Hari tagih dihitung per malam (12→14 = 2 hari); durasi paket memakai hari kalender (12→14 = 3).
+  const adaTanggal = Boolean(tanggalMulai && tanggalSelesai && tanggalSelesai >= tanggalMulai);
+  const lamaSewa = adaTanggal ? lamaSewaHari(tanggalMulai, tanggalSelesai) : 0;
+  const hariKalender = adaTanggal ? jumlahTanggalKalender(tanggalMulai, tanggalSelesai) : 0;
   const peserta = Number(jumlahPeserta);
   const paketTerpilih = alat.find((item) => item.jenis_barang === "paket" && (jumlah[item.id] ?? 0) > 0);
   const jenisPaket: JenisPaket = paketTerpilih?.tipe_paket ?? "alat_satuan";
@@ -240,10 +241,10 @@ export default function BookingForm({
   }, 0);
 
   // Barang "sekali sewa" punya batas hari per tarif (dicek juga di server).
-  const melebihiDurasi = lamaSewa > 0
-    ? alat.filter((item) => (jumlah[item.id] ?? 0) > 0 && item.skema_harga === "sekali_sewa" && item.durasi_hari !== null && lamaSewa > item.durasi_hari)
+  const melebihiDurasi = hariKalender > 0
+    ? alat.filter((item) => (jumlah[item.id] ?? 0) > 0 && item.skema_harga === "sekali_sewa" && item.durasi_hari !== null && hariKalender > item.durasi_hari)
     : [];
-  const paketDurasiSalah = Boolean(paketTerpilih?.durasi_hari && lamaSewa > 0 && paketTerpilih.durasi_hari !== lamaSewa);
+  const paketDurasiSalah = Boolean(paketTerpilih?.durasi_hari && hariKalender > 0 && paketTerpilih.durasi_hari !== hariKalender);
 
   function ubahJumlah(alatId: string, nilai: number) {
     const produk = alat.find((item) => item.id === alatId);
@@ -434,7 +435,8 @@ export default function BookingForm({
           )}
           {paketDurasiSalah && paketTerpilih && (
             <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              Paket ini harus dibooking selama {paketTerpilih.durasi_hari} hari.
+              Paket ini harus dibooking {labelDurasiPaket(paketTerpilih.durasi_hari ?? 1)}
+              {(paketTerpilih.durasi_hari ?? 1) > 1 ? ` (contoh: ambil tanggal 12, kembali tanggal ${11 + (paketTerpilih.durasi_hari ?? 1)})` : ""}.
             </p>
           )}
         </section>
@@ -508,7 +510,7 @@ export default function BookingForm({
             </label>
 
             <p className="-mb-3 text-[11px] text-stone-500">
-              Maks. {MAKS_LAMA_SEWA} hari per booking, paling jauh {MAKS_HARI_KE_DEPAN} hari ke depan, {MAKS_JUMLAH_PER_ALAT} unit per alat.
+              Dihitung per malam (ambil tgl 12, kembali tgl 14 = 2 hari). Maks. {MAKS_LAMA_SEWA} hari per booking, paling jauh {MAKS_HARI_KE_DEPAN} hari ke depan, {MAKS_JUMLAH_PER_ALAT} unit per alat.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
@@ -521,7 +523,7 @@ export default function BookingForm({
                   onChange={(event) => {
                     const mulai = event.target.value;
                     setTanggalMulai(mulai);
-                    if (mulai && (tanggalSelesai < mulai || tanggalSelesai > tambahHari(mulai, MAKS_LAMA_SEWA - 1))) setTanggalSelesai(mulai);
+                    if (mulai && (tanggalSelesai < mulai || tanggalSelesai > tambahHari(mulai, MAKS_LAMA_SEWA))) setTanggalSelesai(mulai);
                   }}
                   required
                   className="w-full min-w-0 rounded-xl border border-stone-200 px-2 py-2.5 text-xs outline-none focus:border-kala-tua focus:ring-2 focus:ring-kala-tua/10"
@@ -532,7 +534,7 @@ export default function BookingForm({
                 <input
                   type="date"
                   min={tanggalMulai || hariIni}
-                  max={tanggalMulai ? tambahHari(tanggalMulai, MAKS_LAMA_SEWA - 1) : undefined}
+                  max={tanggalMulai ? tambahHari(tanggalMulai, MAKS_LAMA_SEWA) : undefined}
                   value={tanggalSelesai}
                   onChange={(event) => setTanggalSelesai(event.target.value)}
                   required
@@ -609,7 +611,7 @@ export default function BookingForm({
 
             {melebihiDurasi.length > 0 && (
               <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-                {melebihiDurasi.map((item) => `${item.nama} maksimal ${item.durasi_hari} hari per tarif`).join("; ")}. Persingkat tanggal sewa atau hapus barangnya.
+                {melebihiDurasi.map((item) => `${item.nama} maksimal ${labelDurasiPaket(item.durasi_hari ?? 1)} per tarif`).join("; ")}. Persingkat tanggal sewa atau hapus barangnya.
               </p>
             )}
             <button

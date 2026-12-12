@@ -1,3 +1,5 @@
+import { lamaSewaHari } from "@/lib/booking/rules";
+
 export function rupiah(n: number) {
   return `Rp${Math.round(n).toLocaleString("id-ID")}`;
 }
@@ -13,7 +15,7 @@ export function tanggalID(tanggal: string) {
 }
 
 export function rentangTanggal(mulai: string, selesai: string) {
-  const hari = Math.floor((Date.parse(`${selesai}T00:00:00Z`) - Date.parse(`${mulai}T00:00:00Z`)) / 86400000) + 1;
+  const hari = lamaSewaHari(mulai, selesai);
   return `${mulai === selesai ? tanggalID(mulai) : `${tanggalID(mulai)} – ${tanggalID(selesai)}`} (${hari} hari)`;
 }
 

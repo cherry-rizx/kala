@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { rupiah } from "@/lib/format";
+import { halamanAwal, peranDari } from "@/lib/auth/peran";
 
 const STATUS_AKTIF = ["menunggu_bayar", "terkonfirmasi", "sedang_disewa", "menunggu_denda", "menunggu_refund"];
 
@@ -32,7 +33,7 @@ async function IsiDashboard() {
   await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.app_metadata?.role === "admin") redirect("/admin");
+  if (peranDari(user) !== "pelanggan") redirect(halamanAwal(peranDari(user)));
 
   // RLS: hanya booking milik pelanggan ini.
   const supabase = await createSessionClient();

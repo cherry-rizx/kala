@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { halamanAwal, peranDari } from "@/lib/auth/peran";
 
 type ErrorAuth = { code?: string; status?: number; name?: string; message: string };
 
@@ -74,8 +75,7 @@ export default function LoginPage() {
         return;
       }
 
-      const role = data.user.app_metadata?.role;
-      window.location.assign(role === "admin" ? "/admin" : "/dashboard");
+      window.location.assign(halamanAwal(peranDari(data.user)));
     } catch {
       setPesan("Tidak dapat menghubungi layanan login. Periksa koneksi, lalu coba lagi.");
     } finally {

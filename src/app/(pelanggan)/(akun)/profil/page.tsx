@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { waktuWIB } from "@/lib/format";
 import GantiPassword from "./ganti-password";
+import { LABEL_PERAN, peranDari } from "@/lib/auth/peran";
 
 async function IsiProfil() {
   await connection();
@@ -26,7 +27,7 @@ async function IsiProfil() {
           <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-kala text-2xl font-bold uppercase text-white">{nama.charAt(0)}</span>
           <div>
             <p className="text-xl font-bold text-stone-950">{nama}</p>
-            <p className="text-sm text-stone-600">{user.app_metadata?.role === "admin" ? "Admin" : "Pelanggan"}</p>
+            <p className="text-sm text-stone-600">{LABEL_PERAN[peranDari(user)]}</p>
           </div>
         </div>
         <dl className="mt-6 space-y-4 text-sm">

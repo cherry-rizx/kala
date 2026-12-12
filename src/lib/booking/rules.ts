@@ -18,8 +18,30 @@ export function hitungDenda(hargaBarang: number, persenKerusakan: number): numbe
   return Math.round((hargaBarang * persen) / 100);
 }
 
+function selisihTanggal(mulai: string, selesai: string): number {
+  return Math.round((Date.parse(`${selesai}T00:00:00Z`) - Date.parse(`${mulai}T00:00:00Z`)) / 86400000);
+}
+
+// Lama sewa yang ditagih, dihitung per malam seperti hotel: ambil 12, kembali 14 = 2 hari.
+// Ambil dan kembali di hari yang sama tetap dihitung 1 hari.
+// Harus sama dengan v_total_hari di buat_booking_atomik (supabase/migrasi-hitung-per-malam.sql).
+export function lamaSewaHari(mulai: string, selesai: string): number {
+  return Math.max(1, selisihTanggal(mulai, selesai));
+}
+
+// Jumlah tanggal kalender yang dilalui (12 s.d. 14 = 3). Dipakai untuk durasi paket dan
+// tarif sekali sewa: paket "3 hari" berarti 3 hari 2 malam (ambil 12, kembali 14).
+export function jumlahTanggalKalender(mulai: string, selesai: string): number {
+  return selisihTanggal(mulai, selesai) + 1;
+}
+
+// "3 hari 2 malam" untuk durasi paket (dalam hari kalender).
+export function labelDurasiPaket(hari: number): string {
+  return hari <= 1 ? "1 hari (kembali di hari yang sama)" : `${hari} hari ${hari - 1} malam`;
+}
+
 // Batas booking per akun (dicek di server pada buatBooking dan dipakai form).
-export const MAKS_LAMA_SEWA = 14; // hari
+export const MAKS_LAMA_SEWA = 14; // hari tagih (malam)
 export const MAKS_HARI_KE_DEPAN = 90; // tanggal mulai paling jauh dari hari ini
 export const MAKS_JUMLAH_PER_ALAT = 10;
 

@@ -13,6 +13,7 @@ import TombolNoShow from "../tombol-no-show";
 import TombolKonfirmasiPembayaran from "../tombol-konfirmasi-pembayaran";
 import AutoRefresh from "@/components/auto-refresh";
 import { kodeBooking, waktuWIB } from "@/lib/format";
+import { lamaSewaHari } from "@/lib/booking/rules";
 import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -36,7 +37,7 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
   const { data, error } = await ambilSemuaBaris((dari, sampai) =>
     admin
       .from("booking")
-      .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, refund_jumlah, denda_jumlah, jenis_paket, jumlah_peserta, items:booking_item(id, jumlah, harga_satuan, harga_barang_satuan, skema_harga, alat:alat_id(nama, harga_barang))")
+      .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, total_sewa, refund_jumlah, denda_jumlah, jenis_paket, jumlah_peserta, items:booking_item(id, jumlah, harga_satuan, harga_barang_satuan, skema_harga, alat:alat_id(nama, harga_barang))")
       .order("created_at", { ascending: false })
       .order("id")
       .range(dari, sampai));
@@ -58,6 +59,7 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
     tanggal_mulai: string;
     tanggal_selesai: string;
     created_at: string;
+    total_sewa: number | null;
     items: ItemAdmin[] | null;
     jenis_paket?: string;
     jumlah_peserta?: number;
@@ -119,8 +121,9 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
       {daftar.length === 0 && <p className="mt-6 text-sm text-gray-600">Tidak ada booking pada filter ini.</p>}
       <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-[#2f5f45] p-3 sm:p-4">
         {daftar.map((b) => {
-        const lamaSewa = Math.max(1, Math.floor((Date.parse(`${b.tanggal_selesai}T00:00:00Z`) - Date.parse(`${b.tanggal_mulai}T00:00:00Z`)) / 86400000) + 1);
-        const estimasiSewa = (b.items ?? []).reduce((total, item) => {
+        // Total tersimpan saat booking dibuat; hitung ulang hanya untuk data lama tanpa total.
+        const lamaSewa = lamaSewaHari(b.tanggal_mulai, b.tanggal_selesai);
+        const estimasiSewa = b.total_sewa != null ? Number(b.total_sewa) : (b.items ?? []).reduce((total, item) => {
           const skema = skemaPerItem.get(item.id) ?? "harian";
           const hari = skema === "harian" ? lamaSewa : 1;
           return total + Number(item.harga_satuan ?? 0) * item.jumlah * hari;

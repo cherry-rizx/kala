@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/supabase/session";
 import { logout } from "@/app/auth-actions";
 import NavLink from "./nav-link";
 import MenuMobile from "./menu-mobile";
+import { peranDari } from "@/lib/auth/peran";
 
 const MENU_TAMU = [
   { href: "/", label: "Beranda" },
@@ -40,11 +41,17 @@ async function MenuNavbar() {
   const user = await getCurrentUser();
   if (!user) return <MenuTamu />;
 
-  const isAdmin = user.app_metadata?.role === "admin";
-  const menu = isAdmin
+  const peran = peranDari(user);
+  const menu = peran === "admin"
     ? [
         { href: "/", label: "Beranda" },
         { href: "/admin", label: "Dashboard Admin" },
+        { href: "/gudang", label: "Gudang" },
+      ]
+    : peran === "gudang"
+    ? [
+        { href: "/", label: "Beranda" },
+        { href: "/gudang", label: "Dashboard Gudang" },
       ]
     : [
         { href: "/", label: "Beranda" },
