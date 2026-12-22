@@ -162,27 +162,34 @@ async function DaftarGudang() {
       <div className="mt-8 grid gap-10 @5xl:grid-cols-2">
         <Bagian id="cek" judul="1. Perlu dicek" keterangan="Sudah dibayar. Cek fisik alat sebelum tanggal ambil; ganti alat yang rusak dengan alat sejenis." jumlah={perluCek.length} kosong="Semua pesanan sudah dicek.">
           {perluCek.map((b) => (
-            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={b.tanggal_mulai <= hariIni ? { teks: b.tanggal_mulai === hariIni ? "Diambil hari ini" : "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
-              <PanelCek
-                bookingId={b.id}
-                items={(b.items ?? []).map((item) => ({
-                  id: item.id,
-                  nama: item.alat?.nama ?? "Alat dihapus",
-                  jumlah: item.jumlah,
-                  varian: varian(item),
-                  bisaDiganti: item.alat?.jenis_barang === "satuan",
-                  diganti: item.alat_awal?.nama ?? null,
-                }))}
-              />
+            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={b.tanggal_selesai < hariIni ? { teks: "Masa sewa berakhir", tegas: true } : b.tanggal_mulai <= hariIni ? { teks: b.tanggal_mulai === hariIni ? "Diambil hari ini" : "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
+              {b.tanggal_selesai < hariIni ? (
+                <>
+                  <DaftarItem items={b.items ?? []} />
+                  <p className="mt-2 text-xs font-medium text-red-700">Masa sewa sudah berakhir dan alat belum diambil. Minta admin menandai booking ini no-show.</p>
+                </>
+              ) : (
+                <PanelCek
+                  bookingId={b.id}
+                  items={(b.items ?? []).map((item) => ({
+                    id: item.id,
+                    nama: item.alat?.nama ?? "Alat dihapus",
+                    jumlah: item.jumlah,
+                    varian: varian(item),
+                    bisaDiganti: item.alat?.jenis_barang === "satuan",
+                    diganti: item.alat_awal?.nama ?? null,
+                  }))}
+                />
+              )}
             </Kartu>
           ))}
         </Bagian>
 
         <Bagian id="siap" judul="2. Siap diambil" keterangan="Alat sudah dicek. Saat pelanggan datang: tahan kartu jaminan, terima sisa sewa, serahkan alat." jumlah={siap.length} kosong="Belum ada alat yang menunggu diambil.">
           {siap.map((b) => (
-            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={b.tanggal_mulai === hariIni ? { teks: "Diambil hari ini", tegas: true } : b.tanggal_mulai < hariIni ? { teks: "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
+            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={b.tanggal_selesai < hariIni ? { teks: "Masa sewa berakhir", tegas: true } : b.tanggal_mulai === hariIni ? { teks: "Diambil hari ini", tegas: true } : b.tanggal_mulai < hariIni ? { teks: "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
               <DaftarItem items={b.items ?? []} />
-              <FormSerahTerima bookingId={b.id} estimasiSewa={Number(b.total_sewa ?? 0)} bisaDiambil={b.tanggal_mulai <= hariIni} />
+              <FormSerahTerima bookingId={b.id} estimasiSewa={Number(b.total_sewa ?? 0)} bisaDiambil={b.tanggal_mulai <= hariIni} sewaBerakhir={b.tanggal_selesai < hariIni} />
             </Kartu>
           ))}
         </Bagian>

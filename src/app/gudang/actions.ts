@@ -47,9 +47,10 @@ export async function tandaiDicek(bookingId: string): Promise<Hasil> {
     .eq("id", bookingId)
     .eq("status", "terkonfirmasi")
     .is("dicek_at", null)
+    .gte("tanggal_selesai", hariIniWIB())
     .select("id");
   if (error) return { ok: false, error: "Gagal menyimpan hasil cek" };
-  if (!data?.length) return { ok: false, error: "Status booking sudah berubah. Muat ulang halaman." };
+  if (!data?.length) return { ok: false, error: "Status booking sudah berubah atau masa sewanya sudah berakhir. Muat ulang halaman." };
   selesai();
   return { ok: true };
 }
@@ -114,11 +115,15 @@ export async function batalkanTanpaPengganti(bookingId: string, alasan: string):
   const admin = createAdminClient();
   const { data: b, error } = await admin
     .from("booking")
-    .select("id, status, jumlah_booking")
+    .select("id, status, jumlah_booking, tanggal_selesai")
     .eq("id", bookingId)
     .maybeSingle();
   if (error || !b) return { ok: false, error: "Booking tidak ditemukan" };
   if (b.status !== "terkonfirmasi") return { ok: false, error: "Hanya booking yang belum diambil yang bisa dibatalkan" };
+  // Booking yang tidak diambil sampai masa sewa habis adalah no-show (hangus),
+  // bukan pembatalan karena alat rusak, jadi tidak boleh dapat refund penuh.
+  const hariIni = hariIniWIB();
+  if (b.tanggal_selesai < hariIni) return { ok: false, error: "Masa sewa sudah berakhir. Minta admin menandai booking ini no-show." };
 
   const { data, error: errUpdate } = await admin
     .from("booking")
@@ -130,6 +135,7 @@ export async function batalkanTanpaPengganti(bookingId: string, alasan: string):
     })
     .eq("id", b.id)
     .eq("status", "terkonfirmasi")
+    .gte("tanggal_selesai", hariIni)
     .select("id");
   if (errUpdate) return { ok: false, error: "Gagal membatalkan booking" };
   if (!data?.length) return { ok: false, error: "Status booking sudah berubah. Muat ulang halaman." };
@@ -159,13 +165,19 @@ export async function serahTerima(bookingId: string, isian: IsianSerahTerima): P
   const admin = createAdminClient();
   const { data: b, error } = await admin
     .from("booking")
-    .select("id, status, tanggal_mulai, dicek_at")
+    .select("id, status, tanggal_mulai, tanggal_selesai, dicek_at")
     .eq("id", bookingId)
     .maybeSingle();
   if (error || !b) return { ok: false, error: "Booking tidak ditemukan" };
   if (b.status !== "terkonfirmasi") return { ok: false, error: "Booking ini belum terkonfirmasi atau sudah diambil" };
   if (!b.dicek_at) return { ok: false, error: "Cek fisik alat dulu sebelum diserahkan" };
-  if (b.tanggal_mulai > hariIniWIB()) return { ok: false, error: `Alat baru bisa diambil mulai ${b.tanggal_mulai}` };
+  const hariIni = hariIniWIB();
+  if (b.tanggal_mulai > hariIni) return { ok: false, error: `Alat baru bisa diambil mulai ${b.tanggal_mulai}` };
+  // Masa sewa sudah habis: menyerahkan alat sekarang langsung terhitung
+  // terlambat. Booking seperti ini ditandai no-show oleh admin.
+  if (b.tanggal_selesai < hariIni) {
+    return { ok: false, error: "Masa sewa sudah berakhir, alat tidak bisa diserahkan. Minta admin menandai booking ini no-show." };
+  }
 
   const sekarang = new Date().toISOString();
   const { data, error: errUpdate } = await admin

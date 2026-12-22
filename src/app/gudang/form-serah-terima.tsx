@@ -7,7 +7,7 @@ import { serahTerima, type JenisJaminan } from "./actions";
 
 const kelasInput = "w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm outline-none focus:border-kala-tua focus:ring-2 focus:ring-kala-tua/10";
 
-export default function FormSerahTerima({ bookingId, estimasiSewa, bisaDiambil }: { bookingId: string; estimasiSewa: number; bisaDiambil: boolean }) {
+export default function FormSerahTerima({ bookingId, estimasiSewa, bisaDiambil, sewaBerakhir = false }: { bookingId: string; estimasiSewa: number; bisaDiambil: boolean; sewaBerakhir?: boolean }) {
   const router = useRouter();
   const [jenis, setJenis] = useState<JenisJaminan | "">("");
   const [lokasi, setLokasi] = useState("");
@@ -34,6 +34,9 @@ export default function FormSerahTerima({ bookingId, estimasiSewa, bisaDiambil }
     }
   }
 
+  if (sewaBerakhir) {
+    return <p className="mt-2 text-xs font-medium text-red-700">Masa sewa sudah berakhir. Alat tidak bisa diserahkan; minta admin menandai booking ini no-show.</p>;
+  }
   if (!bisaDiambil) return <p className="mt-2 text-xs text-stone-500">Serah terima bisa dilakukan mulai tanggal ambil.</p>;
 
   return (
