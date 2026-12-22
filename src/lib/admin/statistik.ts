@@ -12,6 +12,9 @@ export type BookingRingkas = {
   created_at: string;
   denda_jumlah: number | null;
   denda_dibayar_via: string | null;
+  sisa_dibayar_jumlah: number | null;
+  sisa_dibayar_via: string | null;
+  diserahkan_at: string | null;
 };
 
 export type PembayaranRingkas = {
@@ -46,7 +49,7 @@ export async function ambilDataAdmin() {
     ambilSemuaBaris((dari, sampai) =>
       admin
         .from("booking")
-        .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, denda_jumlah, denda_dibayar_via")
+        .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, denda_jumlah, denda_dibayar_via, sisa_dibayar_jumlah, sisa_dibayar_via, diserahkan_at")
         .order("created_at", { ascending: false })
         .order("id")
         .range(dari, sampai)),
@@ -69,6 +72,8 @@ export async function ambilDataAdmin() {
   const pendapatanBooking = berhasil.filter((p) => (p.jenis ?? "booking") === "booking").reduce((t, p) => t + Number(p.jumlah), 0);
   const dendaQris = berhasil.filter((p) => p.jenis === "denda").reduce((t, p) => t + Number(p.jumlah), 0);
   const dendaTunai = bookings.filter((b) => b.denda_dibayar_via === "tunai").reduce((t, b) => t + Number(b.denda_jumlah ?? 0), 0);
+  // Sisa sewa yang diterima gudang saat serah terima (tunai atau QRIS toko).
+  const sisaSewa = bookings.reduce((t, b) => t + Number(b.sisa_dibayar_jumlah ?? 0), 0);
 
   return {
     bookings,
@@ -76,6 +81,7 @@ export async function ambilDataAdmin() {
     pendapatanBooking,
     dendaQris,
     dendaTunai,
-    totalPendapatan: pendapatanBooking + dendaQris + dendaTunai,
+    sisaSewa,
+    totalPendapatan: pendapatanBooking + dendaQris + dendaTunai + sisaSewa,
   };
 }

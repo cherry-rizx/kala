@@ -7,6 +7,7 @@ import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { rupiah } from "@/lib/format";
 import { halamanAwal, peranDari } from "@/lib/auth/peran";
+import { namaTampilan, profilDari } from "@/lib/auth/profil";
 
 const STATUS_AKTIF = ["menunggu_bayar", "terkonfirmasi", "sedang_disewa", "menunggu_denda", "menunggu_refund"];
 
@@ -62,7 +63,8 @@ async function IsiDashboard() {
       + daftar.filter((b) => b.denda_dibayar_via === "tunai").reduce((t, b) => t + Number(b.denda_jumlah ?? 0), 0);
   }
 
-  const nama = daftar[0]?.nama_pelanggan?.split(" ")[0] ?? user.email?.split("@")[0] ?? "Pendaki";
+  // Nama dari profil akun; akun lama tanpa nama memakai nama pemesan terakhir.
+  const nama = profilDari(user).nama ? namaTampilan(user) : daftar[0]?.nama_pelanggan?.split(" ")[0] ?? namaTampilan(user);
 
   return (
     <>

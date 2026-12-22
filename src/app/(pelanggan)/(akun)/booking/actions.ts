@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/supabase/session";
+import { peranDari } from "@/lib/auth/peran";
 import { MAKS_HARI_KE_DEPAN, MAKS_JUMLAH_PER_ALAT, MAKS_LAMA_SEWA, jumlahTanggalKalender, labelDurasiPaket, tambahHari } from "@/lib/booking/rules";
 
 const BATAS_BAYAR_MENIT = 30;
@@ -58,6 +59,7 @@ export async function buatBooking(input: InputBooking): Promise<HasilBooking> {
   // 1. Wajib login
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Silakan login terlebih dahulu" };
+  if (peranDari(user) !== "pelanggan") return { ok: false, error: "Booking hanya bisa dibuat dari akun pelanggan" };
 
   // 2. Validasi input dasar
   if (input.setujuKetentuan !== true) {

@@ -4,12 +4,15 @@ import { connection } from "next/server";
 import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import BookingForm from "./booking-form";
 import { profilDari } from "@/lib/auth/profil";
+import { halamanAwal, peranDari } from "@/lib/auth/peran";
 
 async function FormBooking() {
   await connection();
 
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  // Halaman pelanggan; admin dan petugas gudang diarahkan ke halaman mereka.
+  if (peranDari(user) !== "pelanggan") redirect(halamanAwal(peranDari(user)));
   const hariIni = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
 
   const supabase = await createSessionClient();

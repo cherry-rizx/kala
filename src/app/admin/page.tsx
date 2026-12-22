@@ -6,6 +6,7 @@ import AutoRefresh from "@/components/auto-refresh";
 import { sinkronkanBookingMenunggu } from "@/lib/midtrans/status";
 import { ambilDataAdmin, perluTindakan, STATUS_AKTIF } from "@/lib/admin/statistik";
 import { kodeBooking, rupiah, tanggalID } from "@/lib/format";
+import { namaTampilan } from "@/lib/auth/profil";
 
 function Statistik({ label, nilai, ikon }: { label: string; nilai: string; ikon: React.ReactNode }) {
   return (
@@ -34,7 +35,7 @@ async function IsiDashboard() {
   const perlu = bookings.filter((b) => perluTindakan(b)).length;
   const aktif = bookings.filter((b) => STATUS_AKTIF.includes(b.status)).length;
   const terbaru = bookings.slice(0, 6);
-  const nama = user.email?.split("@")[0] ?? "Admin";
+  const nama = namaTampilan(user);
 
   return (
     <>

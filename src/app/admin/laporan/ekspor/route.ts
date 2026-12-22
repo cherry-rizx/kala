@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/supabase/session";
 import { ambilDataAdmin } from "@/lib/admin/statistik";
 import { kodeBooking } from "@/lib/format";
 import { labelStatus } from "@/lib/booking/status";
+import { peranDari } from "@/lib/auth/peran";
 
 // Sel CSV: dikutip dan diamankan dari formula injection saat dibuka di Excel.
 function sel(nilai: string | number | null | undefined) {
@@ -12,7 +13,7 @@ function sel(nilai: string | number | null | undefined) {
 
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user || user.app_metadata?.role !== "admin") {
+  if (!user || peranDari(user) !== "admin") {
     return new Response("Hanya admin yang bisa mengunduh laporan", { status: 403 });
   }
   const data = await ambilDataAdmin();
@@ -26,7 +27,7 @@ export async function GET() {
   }
 
   const baris = [
-    ["Kode Booking", "Pelanggan", "Status", "Mulai Sewa", "Selesai Sewa", "Dibuat (WIB)", "Uang Booking Dibayar", "Denda", "Denda Dibayar Via"],
+    ["Kode Booking", "Pelanggan", "Status", "Mulai Sewa", "Selesai Sewa", "Dibuat (WIB)", "Uang Booking Dibayar", "Sisa Sewa Dibayar", "Sisa Sewa Via", "Denda", "Denda Dibayar Via"],
     ...data.bookings.map((b) => [
       kodeBooking(b.id),
       b.nama_pelanggan,
@@ -35,6 +36,8 @@ export async function GET() {
       b.tanggal_selesai,
       new Date(b.created_at).toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" }),
       dibayar.get(b.id) ?? 0,
+      Number(b.sisa_dibayar_jumlah ?? 0),
+      b.sisa_dibayar_via ?? "",
       Number(b.denda_jumlah ?? 0),
       b.denda_dibayar_via ?? "",
     ]),

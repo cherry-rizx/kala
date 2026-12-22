@@ -4,6 +4,7 @@ import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hitungRefund } from "@/lib/booking/rules";
 import { kedaluwarsakanTransaksiMidtrans } from "@/lib/midtrans/status";
+import { peranDari } from "@/lib/auth/peran";
 
 type HasilBatal =
   | { ok: true; status: "dibatalkan" | "hangus" | "menunggu_refund"; refund: number }
@@ -12,12 +13,14 @@ type HasilBatal =
 export async function batalkanBooking(bookingId: string): Promise<HasilBatal> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Silakan login terlebih dahulu" };
+  if (peranDari(user) !== "pelanggan") return { ok: false, error: "Pembatalan dari akun staf dilakukan lewat panel admin" };
 
   const supabase = await createSessionClient();
   const { data: booking, error } = await supabase
     .from("booking")
     .select("id, status, tanggal_mulai, jumlah_booking")
     .eq("id", bookingId)
+    .eq("pelanggan_id", user.id)
     .single();
 
   if (error || !booking) return { ok: false, error: "Booking tidak ditemukan" };

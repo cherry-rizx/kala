@@ -511,7 +511,7 @@ export default function BookingForm({
               />
             </label>
 
-            <p className="-mb-3 text-[11px] text-stone-500">
+            <p className="text-[11px] leading-4 text-stone-500">
               Dihitung per malam (ambil tgl 12, kembali tgl 14 = 2 hari). Maks. {MAKS_LAMA_SEWA} hari per booking, paling jauh {MAKS_HARI_KE_DEPAN} hari ke depan, {MAKS_JUMLAH_PER_ALAT} unit per alat.
             </p>
             <div className="grid grid-cols-2 gap-3">

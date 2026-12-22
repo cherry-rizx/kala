@@ -3,7 +3,7 @@ import { wajibAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { waktuWIB } from "@/lib/format";
 import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
-import type { User } from "@supabase/supabase-js";
+import { ambilSemuaAkun } from "@/lib/supabase/akun";
 import { LABEL_PERAN, peranDari, type Peran } from "@/lib/auth/peran";
 import TombolPeran from "./tombol-peran";
 import { profilDari } from "@/lib/auth/profil";
@@ -17,18 +17,9 @@ const WARNA_PERAN: Record<Peran, string> = {
 async function DaftarPengguna() {
   await wajibAdmin();
   const admin = createAdminClient();
-  // Semua halaman akun (listUsers dibatasi per halaman) dan semua baris booking.
-  const ambilSemuaAkun = async () => {
-    const users: User[] = [];
-    for (let page = 1; ; page++) {
-      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-      if (error) return { users: null, error };
-      users.push(...data.users);
-      if (data.users.length < 1000) return { users, error: null };
-    }
-  };
+  // Semua akun dan semua baris booking.
   const [{ users: semuaAkun, error }, { data: bookings }] = await Promise.all([
-    ambilSemuaAkun(),
+    ambilSemuaAkun(admin),
     ambilSemuaBaris((dari, sampai) => admin.from("booking").select("pelanggan_id").order("id").range(dari, sampai)),
   ]);
   if (error || !semuaAkun) {

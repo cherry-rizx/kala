@@ -30,6 +30,12 @@ async function IsiLaporan() {
     const b = bulanWIB(p.updated_at);
     if (perBulan.has(b)) perBulan.set(b, (perBulan.get(b) ?? 0) + Number(p.jumlah));
   }
+  // Sisa sewa dicatat pada bulan alat diserahkan.
+  for (const bk of data.bookings) {
+    if (!bk.diserahkan_at || !bk.sisa_dibayar_jumlah) continue;
+    const b = bulanWIB(bk.diserahkan_at);
+    if (perBulan.has(b)) perBulan.set(b, (perBulan.get(b) ?? 0) + Number(bk.sisa_dibayar_jumlah));
+  }
   const maks = Math.max(1, ...perBulan.values());
 
   // Alat paling sering disewa (booking yang benar-benar berjalan).
@@ -46,13 +52,14 @@ async function IsiLaporan() {
   const kartu = [
     { label: "Total Booking", nilai: String(data.bookings.length) },
     { label: "Total Pendapatan", nilai: rupiah(data.totalPendapatan) },
+    { label: "Sisa Sewa di Toko", nilai: rupiah(data.sisaSewa) },
     { label: "Total Denda", nilai: rupiah(data.dendaQris + data.dendaTunai) },
     { label: "Alat Terlaris", nilai: terlaris[0]?.[0] ?? "-" },
   ];
 
   return (
     <>
-      <section aria-label="Ringkasan laporan" className="mt-6 grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
+      <section aria-label="Ringkasan laporan" className="mt-6 grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-5">
         {kartu.map((k) => (
           <div key={k.label} className="rounded-2xl bg-kala p-5 text-white shadow-sm print:border print:border-stone-300 print:bg-white print:text-black">
             <p className="text-sm opacity-80">{k.label}</p>
@@ -64,7 +71,7 @@ async function IsiLaporan() {
       <div className="mt-6 grid gap-6 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section aria-labelledby="grafik-pendapatan" className="rounded-2xl bg-kala p-5 text-white shadow-sm print:bg-white print:text-black">
           <h2 id="grafik-pendapatan" className="font-bold">Pendapatan per bulan</h2>
-          <p className="text-xs opacity-75">Pembayaran online berhasil (uang booking + denda QRIS)</p>
+          <p className="text-xs opacity-75">Uang booking dan denda QRIS yang berhasil, ditambah sisa sewa yang dibayar di toko</p>
           <div className="mt-6 flex h-52 items-end gap-3" role="img" aria-label="Grafik pendapatan per bulan">
             {[...perBulan].map(([b, nilai]) => (
               <div key={b} className="flex flex-1 flex-col items-center gap-2">

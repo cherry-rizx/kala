@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { buatTransaksiSnap } from "@/lib/midtrans/snap";
 import { urlAplikasi } from "@/lib/app-url";
 import { cekStatusMidtransDetail, terapkanStatusAman } from "@/lib/midtrans/status";
+import { peranDari } from "@/lib/auth/peran";
 
 // Halaman bayar QRIS denda berlaku 60 menit. Tanpa batas ini Snap memakai
 // default 24 jam dan link lama terus dipakai ulang setelah mati.
@@ -17,6 +18,7 @@ type HasilBayar = { ok: true; redirectUrl: string } | { ok: false; error: string
 export async function bayarDenda(bookingId: string): Promise<HasilBayar> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Silakan login terlebih dahulu" };
+  if (peranDari(user) !== "pelanggan") return { ok: false, error: "Denda hanya bisa dibayar dari akun pelanggan" };
 
   // Session client: RLS memastikan hanya booking milik user ini yang terbaca.
   const supabase = await createSessionClient();
@@ -24,6 +26,7 @@ export async function bayarDenda(bookingId: string): Promise<HasilBayar> {
     .from("booking")
     .select("id, status, denda_jumlah, nama_pelanggan")
     .eq("id", bookingId)
+    .eq("pelanggan_id", user.id)
     .maybeSingle();
 
   if (error || !booking) return { ok: false, error: "Booking tidak ditemukan" };

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import RiwayatList from "./riwayat-list";
 import { sinkronkanBookingMenunggu } from "@/lib/midtrans/status";
+import { halamanAwal, peranDari } from "@/lib/auth/peran";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -13,6 +14,8 @@ async function DaftarRiwayat({ searchParams }: { searchParams: SearchParams }) {
 
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  // Halaman pelanggan; admin dan petugas gudang diarahkan ke halaman mereka.
+  if (peranDari(user) !== "pelanggan") redirect(halamanAwal(peranDari(user)));
   await sinkronkanBookingMenunggu(user.id);
 
   // RLS memastikan hanya booking milik user ini yang terambil. Semua kolom

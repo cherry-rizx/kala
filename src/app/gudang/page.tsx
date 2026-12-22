@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { kodeBooking, rentangTanggal, rupiah, waktuWIB } from "@/lib/format";
 import { LABEL_JAMINAN } from "@/lib/gudang";
 import { profilDari } from "@/lib/auth/profil";
+import { ambilSemuaAkun } from "@/lib/supabase/akun";
 import PanelCek from "./panel-cek";
 import FormSerahTerima from "./form-serah-terima";
 import TombolJaminan from "./tombol-jaminan";
@@ -126,9 +127,11 @@ async function DaftarGudang() {
 
   const hariIni = hariIniWIB();
   const data = aktif.data;
-  const idPelanggan = [...new Set([...data, ...jaminan.data].map((b) => b.pelanggan_id))].slice(0, 200);
-  const akun = await Promise.all(idPelanggan.map((id) => admin.auth.admin.getUserById(id)));
-  const waPelanggan = new Map(akun.flatMap((a) => (a.data.user ? [[a.data.user.id, profilDari(a.data.user).noWa]] as const : [])));
+  // Satu panggilan per 1000 akun (bukan per pelanggan), karena halaman ini diperbarui tiap 15 detik.
+  const perluWa = new Set([...data, ...jaminan.data].map((b) => b.pelanggan_id));
+  const akun = perluWa.size > 0 ? await ambilSemuaAkun(admin) : { users: [], error: null };
+  if (akun.error) console.error("Gagal memuat nomor WhatsApp pelanggan:", akun.error.message);
+  const waPelanggan = new Map((akun.users ?? []).filter((u) => perluWa.has(u.id)).map((u) => [u.id, profilDari(u).noWa]));
   const perluCek = data.filter((b) => b.status === "terkonfirmasi" && !b.dicek_at);
   const siap = data.filter((b) => b.status === "terkonfirmasi" && b.dicek_at);
   const disewa = data.filter((b) => b.status === "sedang_disewa").sort((a, b) => a.tanggal_selesai.localeCompare(b.tanggal_selesai));

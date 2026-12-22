@@ -4,18 +4,22 @@ import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buatTransaksiSnap } from "@/lib/midtrans/snap";
 import { urlAplikasi } from "@/lib/app-url";
+import { peranDari } from "@/lib/auth/peran";
 
 type HasilBayar = { ok: true; redirectUrl: string } | { ok: false; error: string };
 
 export async function bayarBooking(bookingId: string): Promise<HasilBayar> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Silakan login terlebih dahulu" };
+  // Policy RLS admin bisa membaca semua booking; pembayaran hanya untuk pemilik akun pelanggan.
+  if (peranDari(user) !== "pelanggan") return { ok: false, error: "Pembayaran hanya bisa dilakukan dari akun pelanggan" };
 
   const supabase = await createSessionClient();
   const { data: booking, error } = await supabase
     .from("booking")
     .select("id, status, jumlah_booking, batas_bayar, nama_pelanggan")
     .eq("id", bookingId)
+    .eq("pelanggan_id", user.id)
     .single();
 
   if (error || !booking) return { ok: false, error: "Booking tidak ditemukan" };

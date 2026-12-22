@@ -10,6 +10,7 @@ import BadgeStatus from "@/components/badge-status";
 import { fotoAlat } from "@/lib/foto-alat";
 import { kodeBooking, rentangTanggal, rupiah, tanggalID, waktuWIB } from "@/lib/format";
 import AksiBooking from "./aksi-booking";
+import { halamanAwal, peranDari } from "@/lib/auth/peran";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -68,6 +69,8 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  // Halaman pelanggan; admin dan petugas gudang diarahkan ke halaman mereka.
+  if (peranDari(user) !== "pelanggan") redirect(halamanAwal(peranDari(user)));
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   await sinkronkanBookingMenunggu(user.id);
