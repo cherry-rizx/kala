@@ -118,7 +118,7 @@ async function HasilPembayaran({ searchParams }: { searchParams: SearchParams })
 
 export default function PembayaranSelesaiPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7fde9] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-3xl">
         <Suspense fallback={<p className="text-center text-stone-600">Memeriksa status pembayaran...</p>}>
           <HasilPembayaran searchParams={searchParams} />

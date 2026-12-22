@@ -175,11 +175,13 @@ export default function BookingForm({
   paketKatalogAktif,
   hariIni,
   ketentuan,
+  namaAwal,
 }: {
   alat: AlatItem[];
   paketKatalogAktif: boolean;
   hariIni: string;
   ketentuan: Ketentuan | null;
+  namaAwal?: string;
 }) {
   const [jumlahPeserta, setJumlahPeserta] = useState("1");
   const [cari, setCari] = useState("");
@@ -188,7 +190,7 @@ export default function BookingForm({
   const itemDetail = detailId ? alat.find((item) => item.id === detailId) ?? null : null;
   const [tanggalMulai, setTanggalMulai] = useState("");
   const [tanggalSelesai, setTanggalSelesai] = useState("");
-  const [namaPelanggan, setNamaPelanggan] = useState("");
+  const [namaPelanggan, setNamaPelanggan] = useState(namaAwal ?? "");
   const [jumlah, setJumlah] = useState<Record<string, number>>({});
   const [varianPilihan, setVarianPilihan] = useState<Record<string, Record<string, string>>>({});
   const [setujuKetentuan, setSetujuKetentuan] = useState(false);
@@ -482,8 +484,8 @@ export default function BookingForm({
 
       <aside id="ringkasan-booking" className="scroll-mt-20 @5xl:sticky @5xl:top-6">
         <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="bg-[#8db89c] px-5 py-4">
-            <h2 className="text-xl font-bold text-[#1f4a33]">Detail Pesanan</h2>
+          <div className="bg-kala-muda px-5 py-4">
+            <h2 className="text-xl font-bold text-kala-tua">Detail Pesanan</h2>
           </div>
 
           <div className="space-y-5 p-5">

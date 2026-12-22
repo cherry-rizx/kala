@@ -41,7 +41,7 @@ export default function GantiPassword() {
   }
 
   return (
-    <form onSubmit={simpan} className="rounded-2xl bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.12)] ring-1 ring-stone-100">
+    <form onSubmit={simpan} className="rounded-2xl bg-white p-5 ring-1 ring-kala-garis sm:p-6">
       <h2 className="text-lg font-bold text-stone-950">Ganti Password</h2>
       <label className="mt-5 block text-sm font-semibold text-stone-700">
         Password baru

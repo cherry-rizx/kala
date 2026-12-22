@@ -78,7 +78,7 @@ export default function Sidebar({ menu, judul }: { menu: ItemMenu[]; judul?: str
   // Di HP menu disembunyikan di balik tombol hamburger; di desktop selalu tampil.
   const [buka, setBuka] = useState(false);
   return (
-    <aside className="sticky top-0 z-30 shrink-0 bg-[#1f4a33] text-white print:hidden md:flex md:h-screen md:w-60 md:flex-col md:overflow-y-auto">
+    <aside className="sticky top-0 z-30 shrink-0 bg-kala-tua text-white print:hidden md:flex md:h-screen md:w-60 md:flex-col md:overflow-y-auto">
       {/* HP: bilah atas dengan menu yang bisa digeser. Desktop: sidebar penuh. */}
       <div className="flex items-center gap-3 px-4 py-2.5 md:flex-col md:px-6 md:py-8">
         <Link href="/" aria-label="KALA Outdoor Rentals, ke beranda" className="shrink-0 overflow-hidden rounded-md bg-[#fdf6e7] md:rounded-lg">

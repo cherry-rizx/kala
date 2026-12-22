@@ -124,7 +124,7 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
         {DAFTAR_STATUS.filter((st) => jumlahPerStatus.has(st)).map((st) => tab(st, labelStatus(st), jumlahPerStatus.get(st) ?? 0))}
       </nav>
       {daftar.length === 0 && <p className="mt-6 text-sm text-gray-600">Tidak ada booking pada filter ini.</p>}
-      <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-[#2f5f45] p-3 sm:p-4">
+      <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-kala p-3 sm:p-4">
         {daftar.map((b) => {
         // Total tersimpan saat booking dibuat; hitung ulang hanya untuk data lama tanpa total.
         const lamaSewa = lamaSewaHari(b.tanggal_mulai, b.tanggal_selesai);

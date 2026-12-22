@@ -156,7 +156,7 @@ export default function RiwayatList({ bookings, tabAwal }: { bookings: Booking[]
       {daftar.length === 0 && <p className="text-sm text-stone-500">Tidak ada booking pada tab ini.</p>}
       {daftar.map((b) => (
         <div key={b.id} className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#4f8a61] px-4 py-2.5 text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-kala px-4 py-2.5 text-white">
             <span className="text-sm font-bold">Kode booking {kodeBooking(b.id)}</span>
             <span className="flex items-center gap-3 text-xs text-white/85">
               Dibuat {formatWaktuWIB(b.created_at)} WIB
@@ -221,7 +221,7 @@ export default function RiwayatList({ bookings, tabAwal }: { bookings: Booking[]
                     type="button"
                     onClick={() => handleBayarDenda(b.id)}
                     disabled={loadingId === b.id}
-                    className="mt-3 rounded-full bg-[#1f4a33] px-4 py-1.5 text-sm font-semibold text-white hover:bg-kala-tua disabled:opacity-50"
+                    className="mt-3 rounded-full bg-kala-tua px-4 py-1.5 text-sm font-semibold text-white hover:bg-kala-tua disabled:opacity-50"
                   >
                     {loadingId === b.id ? "Memproses..." : `Bayar denda ${rupiah(b.denda_jumlah)} via QRIS`}
                   </button>

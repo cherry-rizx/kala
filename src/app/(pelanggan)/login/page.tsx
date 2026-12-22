@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { halamanAwal, peranDari } from "@/lib/auth/peran";
+import { noWaValid, rapikanNoWa } from "@/lib/auth/profil";
 
 type ErrorAuth = { code?: string; status?: number; name?: string; message: string };
 
@@ -42,6 +43,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [konfirmasi, setKonfirmasi] = useState("");
+  const [nama, setNama] = useState("");
+  const [noWa, setNoWa] = useState("");
   const [lihatPassword, setLihatPassword] = useState(false);
   const [pesan, setPesan] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,6 +55,14 @@ export default function LoginPage() {
       setPesan("Konfirmasi password tidak sama.");
       return;
     }
+    if (mode === "daftar" && nama.trim().length < 2) {
+      setPesan("Isi nama lengkap sesuai kartu identitas.");
+      return;
+    }
+    if (mode === "daftar" && !noWaValid(noWa)) {
+      setPesan("Nomor telepon/WhatsApp tidak valid, contoh 0812-3456-7890.");
+      return;
+    }
     setLoading(true);
     setPesan(null);
 
@@ -59,7 +70,11 @@ export default function LoginPage() {
       const { data, error } =
         mode === "login"
           ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
-          : await supabase.auth.signUp({ email: email.trim(), password });
+          : await supabase.auth.signUp({
+              email: email.trim(),
+              password,
+              options: { data: { nama: nama.trim().replace(/\s+/g, " ").slice(0, 80), no_wa: rapikanNoWa(noWa.trim()), alamat: "" } },
+            });
 
       if (error) {
         setPesan(pesanErrorAuth(error, mode));
@@ -114,6 +129,39 @@ export default function LoginPage() {
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
+            {mode === "daftar" && (
+              <>
+                <label className="flex items-center gap-4 rounded-2xl border border-stone-400 px-5 py-4 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/30">
+                  <IkonUser />
+                  <span className="sr-only">Nama lengkap</span>
+                  <input
+                    placeholder="Nama lengkap (sesuai kartu identitas)"
+                    autoComplete="name"
+                    value={nama}
+                    onChange={(e) => setNama(e.target.value)}
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    className="w-full bg-transparent text-base outline-none placeholder:font-light placeholder:text-stone-500"
+                  />
+                </label>
+                <label className="flex items-center gap-4 rounded-2xl border border-stone-400 px-5 py-4 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/30">
+                  <IkonUser />
+                  <span className="sr-only">Nomor telepon / WhatsApp</span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="Nomor telepon / WhatsApp (08xx)"
+                    autoComplete="tel"
+                    value={noWa}
+                    onChange={(e) => setNoWa(e.target.value)}
+                    required
+                    maxLength={20}
+                    className="w-full bg-transparent text-base outline-none placeholder:font-light placeholder:text-stone-500"
+                  />
+                </label>
+              </>
+            )}
             <label className="flex items-center gap-4 rounded-2xl border border-stone-400 px-5 py-4 focus-within:border-kala focus-within:ring-2 focus-within:ring-kala/30">
               <IkonUser />
               <span className="sr-only">Email</span>
@@ -171,7 +219,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-4 rounded-2xl border border-kala-tua bg-[#5f7a3c] py-4 text-xl font-semibold text-white transition hover:bg-kala-tua disabled:opacity-50"
+              className="mt-4 rounded-2xl border border-kala-tua bg-kala py-4 text-xl font-semibold text-white transition hover:bg-kala-tua disabled:opacity-50"
             >
               {loading ? "Memproses..." : mode === "login" ? "Login →" : "Daftar →"}
             </button>

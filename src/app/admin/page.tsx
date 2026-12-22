@@ -38,13 +38,13 @@ async function IsiDashboard() {
 
   return (
     <>
-      <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-r from-[#1f4a33] via-[#2f5f45] to-[#4f8a61] px-6 py-8 text-white sm:px-10">
+      <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-r from-kala-tua via-kala to-[#4f7a52] px-6 py-8 text-white sm:px-10">
         <svg aria-hidden viewBox="0 0 400 120" className="absolute bottom-0 right-0 h-28 w-80 text-white/10" fill="currentColor"><path d="M0 120 90 40l50 45 70-75 80 70 40-30 70 70z" /></svg>
         <span aria-hidden className="absolute right-12 top-6 size-12 rounded-full bg-amber-300/80" />
         <div className="relative">
           <h2 className="text-2xl font-extrabold">Halo, {nama} 👋</h2>
           <p className="mt-1 text-sm text-white/85">Ada {perlu} booking yang perlu ditindaklanjuti hari ini.</p>
-          <Link href="/admin/booking?status=perlu" className="mt-5 inline-block rounded-full bg-white px-5 py-2 text-sm font-semibold text-[#1f4a33] hover:bg-kala-muda">
+          <Link href="/admin/booking?status=perlu" className="mt-5 inline-block rounded-full bg-white px-5 py-2 text-sm font-semibold text-kala-tua hover:bg-kala-muda">
             Lihat booking
           </Link>
         </div>

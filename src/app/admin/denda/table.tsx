@@ -74,7 +74,7 @@ export default function TabelDenda({ baris }: { baris: BarisDenda[] }) {
       <div className="mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm @max-4xl:hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-[#2f5f45] text-white">
+            <thead className="bg-kala text-white">
               <tr>
                 <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider">Pelanggan</th>
                 <th className="px-5 py-4 text-xs font-bold uppercase tracking-wider">Tgl ambil</th>

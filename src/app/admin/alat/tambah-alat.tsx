@@ -50,7 +50,7 @@ export default function TambahAlat({ kategori }: { kategori: string[] }) {
       </button>
       {pesan && !buka && <p role="status" className="mt-3 rounded-xl bg-kala-muda px-4 py-2.5 text-sm text-stone-900">{pesan.teks}</p>}
       {buka && (
-        <form onSubmit={simpan} className="mt-4 grid gap-4 rounded-2xl bg-[#2f5f45] p-5 text-sm font-semibold text-white sm:grid-cols-2 lg:grid-cols-4">
+        <form onSubmit={simpan} className="mt-4 grid gap-4 rounded-2xl bg-kala p-5 text-sm font-semibold text-white sm:grid-cols-2 lg:grid-cols-4">
           <label className="sm:col-span-2">Nama alat
             <input required minLength={2} maxLength={120} value={isian.nama} onChange={ubah("nama")} className={kelasInput} placeholder="mis. Headlamp LED" />
           </label>

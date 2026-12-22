@@ -6,11 +6,12 @@ import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
 import type { User } from "@supabase/supabase-js";
 import { LABEL_PERAN, peranDari, type Peran } from "@/lib/auth/peran";
 import TombolPeran from "./tombol-peran";
+import { profilDari } from "@/lib/auth/profil";
 
 const WARNA_PERAN: Record<Peran, string> = {
   admin: "bg-sky-200 text-sky-950",
   gudang: "bg-amber-200 text-amber-950",
-  pelanggan: "bg-kala-lime text-stone-900",
+  pelanggan: "bg-kala-muda text-stone-900",
 };
 
 async function DaftarPengguna() {
@@ -57,7 +58,7 @@ async function DaftarPengguna() {
         ))}
       </section>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl bg-[#2f5f45] p-3 shadow-sm sm:p-4">
+      <div className="mt-6 overflow-x-auto rounded-2xl bg-kala p-3 shadow-sm sm:p-4">
         <h2 className="px-3 pb-2 pt-1 text-sm font-bold text-white">Daftar Akun</h2>
         {/* HP: kartu per akun. */}
         <ul className="flex flex-col gap-2 @4xl:hidden">
@@ -66,7 +67,11 @@ async function DaftarPengguna() {
             return (
               <li key={u.id} className="rounded-xl bg-white p-3 text-sm">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 break-all font-semibold text-stone-900">{u.email ?? "-"}</p>
+                  <div className="min-w-0">
+                    <p className="break-all font-semibold text-stone-900">{profilDari(u).nama || u.email || "-"}</p>
+                    {profilDari(u).nama && <p className="break-all text-xs text-stone-600">{u.email}</p>}
+                    {profilDari(u).noWa && <p className="text-xs text-stone-600">WA {profilDari(u).noWa}</p>}
+                  </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${WARNA_PERAN[peran]}`}>
                     {LABEL_PERAN[peran]}
                   </span>
@@ -84,10 +89,11 @@ async function DaftarPengguna() {
             );
           })}
         </ul>
-        <table className="w-full min-w-[820px] text-left text-sm text-white @max-4xl:hidden">
+        <table className="w-full min-w-[940px] text-left text-sm text-white @max-4xl:hidden">
           <thead className="text-xs text-white/70">
             <tr className="border-b border-white/15">
-              <th className="px-3 py-2 font-semibold">Email</th>
+              <th className="px-3 py-2 font-semibold">Akun</th>
+              <th className="px-3 py-2 font-semibold">WhatsApp</th>
               <th className="px-3 py-2 font-semibold">Peran</th>
               <th className="px-3 py-2 font-semibold">Booking</th>
               <th className="px-3 py-2 font-semibold">Terdaftar</th>
@@ -100,7 +106,11 @@ async function DaftarPengguna() {
               const peran = peranDari(u);
               return (
                 <tr key={u.id} className="border-b border-white/10 last:border-0">
-                  <td className="px-3 py-2.5 font-medium">{u.email ?? "-"}</td>
+                  <td className="px-3 py-2.5">
+                    <p className="font-medium">{profilDari(u).nama || u.email || "-"}</p>
+                    {profilDari(u).nama && <p className="text-xs text-white/70">{u.email}</p>}
+                  </td>
+                  <td className="px-3 py-2.5 text-white/80">{profilDari(u).noWa || "-"}</td>
                   <td className="px-3 py-2.5">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${WARNA_PERAN[peran]}`}>
                       {LABEL_PERAN[peran]}

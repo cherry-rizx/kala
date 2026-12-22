@@ -69,7 +69,7 @@ export default function AksiBooking({ bookingId, status, denda, tanggalMulai }: 
         </button>
       )}
       {status === "menunggu_denda" && denda > 0 && (
-        <button type="button" onClick={lunasiDenda} disabled={loading} className="rounded-full bg-[#1f4a33] px-6 py-2.5 font-semibold text-white hover:bg-kala-tua disabled:opacity-50">
+        <button type="button" onClick={lunasiDenda} disabled={loading} className="rounded-full bg-kala-tua px-6 py-2.5 font-semibold text-white hover:bg-kala-tua disabled:opacity-50">
           {loading ? "Memproses..." : `Bayar denda ${rupiah(denda)} via QRIS`}
         </button>
       )}

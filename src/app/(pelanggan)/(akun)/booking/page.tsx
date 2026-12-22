@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createSessionClient, getCurrentUser } from "@/lib/supabase/session";
 import BookingForm from "./booking-form";
+import { profilDari } from "@/lib/auth/profil";
 
 async function FormBooking() {
   await connection();
@@ -51,10 +52,10 @@ async function FormBooking() {
       durasi_hari: null,
       opsi_varian: {} as Record<string, string[]>,
     }));
-    return <BookingForm alat={alatSatuan} paketKatalogAktif={false} hariIni={hariIni} ketentuan={ketentuan} />;
+    return <BookingForm alat={alatSatuan} paketKatalogAktif={false} hariIni={hariIni} ketentuan={ketentuan} namaAwal={profilDari(user).nama} />;
   }
 
-  return <BookingForm alat={katalog ?? []} paketKatalogAktif hariIni={hariIni} ketentuan={ketentuan} />;
+  return <BookingForm alat={katalog ?? []} paketKatalogAktif hariIni={hariIni} ketentuan={ketentuan} namaAwal={profilDari(user).nama} />;
 }
 
 export default function BookingPage() {

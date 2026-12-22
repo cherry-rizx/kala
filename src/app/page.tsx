@@ -1,15 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/components/navbar";
+import Footer from "@/components/footer";
+import { KONTAK } from "@/lib/kontak";
 import { ambilKatalogPublik } from "@/lib/katalog-publik";
 import { fotoAlat, fotoKategori } from "@/lib/foto-alat";
 
-// Kontak toko sesuai desain; ubah di sini bila datanya berbeda.
-const KONTAK = {
-  telepon: "0857-1153-6754",
-  email: "kalaoutdoor@gmail.com",
-  alamat: "Jl. Petualang No. 1, Jakarta",
-};
 
 const KEUNGGULAN: { teks: string; ikon: React.ReactNode }[] = [
   {
@@ -63,18 +59,18 @@ export default async function Home() {
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-[#232920]/90 via-[#232920]/60 to-[#232920]/20 md:hidden" aria-hidden />
         <div className="relative mx-auto max-w-7xl px-4 pb-28 pt-14 sm:px-8 sm:pb-36 sm:pt-20">
-          <span className="inline-block rounded-full border-2 border-kala/80 px-6 py-2 text-sm font-medium text-white sm:px-10">
+          <span className="inline-block rounded-full border-2 border-kala-lime/80 px-6 py-2 text-sm font-medium text-white sm:px-10">
             Rental Alat Outdoor Terpercaya
           </span>
           <h1 className="mt-6 max-w-xl text-[2rem] font-extrabold leading-tight text-white sm:text-5xl">
-            Siap Jelajahi Alam Dengan <span className="text-kala-lime md:text-kala">Lebih Mudah?</span>
+            Siap Jelajahi Alam Dengan <span className="text-kala-lime">Lebih Mudah?</span>
           </h1>
           <p className="mt-4 max-w-md text-sm font-medium text-white/90 sm:text-base">
             Sewa perlengkapan gunung &amp; camping berkualitas di KALA, teman terbaik setiap petualanganmu!
           </p>
           <Link
             href="/booking"
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-kala px-6 py-2.5 text-sm font-semibold text-white shadow hover:bg-kala-tua"
+            className="mt-8 inline-flex items-center gap-2 rounded-full bg-kala-lime px-6 py-2.5 text-sm font-semibold text-stone-900 shadow hover:brightness-95"
           >
             Lihat Katalog <span aria-hidden>→</span>
           </Link>
@@ -211,6 +207,7 @@ export default async function Home() {
         </div>
       </section>
       </main>
+      <Footer />
     </>
   );
 }

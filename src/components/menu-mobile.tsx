@@ -13,7 +13,7 @@ export default function MenuMobile({ menu, sudahLogin }: { menu: { href: string;
   return (
     <div className="flex items-center gap-2 md:hidden">
       {!sudahLogin && (
-        <Link href="/login" className="rounded-full bg-kala px-4 py-1.5 text-sm font-semibold text-white hover:bg-kala-tua">
+        <Link href="/login" className="rounded-lg bg-kala-lime px-4 py-1.5 text-sm font-bold text-stone-900 hover:brightness-95">
           Masuk
         </Link>
       )}
@@ -23,14 +23,14 @@ export default function MenuMobile({ menu, sudahLogin }: { menu: { href: string;
         aria-expanded={buka}
         aria-controls="menu-navbar-mobile"
         aria-label={buka ? "Tutup menu" : "Buka menu"}
-        className="flex size-10 items-center justify-center rounded-full text-stone-900 hover:bg-kala-muda"
+        className="flex size-10 items-center justify-center rounded-full text-kala-krem hover:bg-white/10"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           {buka ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
       </button>
       {buka && (
-        <div id="menu-navbar-mobile" className="absolute inset-x-0 top-full border-b border-stone-100 bg-white px-4 pb-4 pt-2 shadow-lg">
+        <div id="menu-navbar-mobile" className="absolute inset-x-0 top-full border-b border-kala-garis bg-white px-4 pb-4 pt-2 shadow-lg">
           <nav aria-label="Menu" className="flex flex-col gap-1">
             {menu.map((m) => {
               const aktif = !m.href.includes("#") && pathname === m.href;

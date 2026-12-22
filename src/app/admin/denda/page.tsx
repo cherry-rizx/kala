@@ -169,7 +169,7 @@ export default function DendaPage() {
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
       <h1 className="text-2xl font-bold text-stone-950">Denda</h1>
       <p className="mt-1 text-sm text-stone-600">Konfirmasi kondisi alat yang dikembalikan pelanggan.</p>
-      <p className="mt-4 rounded-xl bg-[#4f8a61] px-4 py-3 text-sm font-medium text-white">
+      <p className="mt-4 rounded-xl bg-kala px-4 py-3 text-sm font-medium text-white">
         Pantau denda kerusakan barang, nominal yang perlu ditagih, dan pembayaran yang sudah dicatat.
       </p>
 

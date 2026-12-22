@@ -26,7 +26,7 @@ const LABEL_STATUS: Record<BookingStatus, string> = {
 
 const WARNA_STATUS: Record<BookingStatus, string> = {
   menunggu_bayar: "bg-amber-100 text-amber-900",
-  terkonfirmasi: "bg-kala-lime text-stone-900",
+  terkonfirmasi: "bg-emerald-100 text-emerald-900",
   menunggu_refund: "bg-orange-100 text-orange-900",
   dibatalkan: "bg-white text-red-600 ring-1 ring-red-500",
   hangus: "bg-stone-200 text-stone-700",

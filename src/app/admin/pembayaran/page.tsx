@@ -9,7 +9,7 @@ import { kodeBooking, rupiah, waktuWIB } from "@/lib/format";
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 const LABEL_STATUS: Record<string, { label: string; warna: string }> = {
-  berhasil: { label: "Berhasil", warna: "bg-kala-lime text-stone-900" },
+  berhasil: { label: "Berhasil", warna: "bg-emerald-100 text-emerald-900" },
   pending: { label: "Menunggu bayar", warna: "bg-amber-100 text-amber-900" },
   dibuat: { label: "Dibuat", warna: "bg-amber-50 text-amber-900" },
   gagal: { label: "Gagal / kedaluwarsa", warna: "bg-stone-200 text-stone-700" },
@@ -56,7 +56,7 @@ async function DaftarPembayaran({ searchParams }: { searchParams: SearchParams }
           { label: "Menunggu pembayaran", nilai: String(menunggu.length), sub: rupiah(menunggu.reduce((t, p) => t + Number(p.jumlah), 0)) },
           { label: "Perlu refund", nilai: String(perluRefund.length), sub: "denda terbayar dua kali" },
         ].map((k) => (
-          <div key={k.label} className="rounded-2xl bg-[#2f5f45] p-5 text-white shadow-sm">
+          <div key={k.label} className="rounded-2xl bg-kala p-5 text-white shadow-sm">
             <p className="text-sm text-white/80">{k.label}</p>
             <p className="mt-1 text-2xl font-bold">{k.nilai}</p>
             <p className="text-xs text-white/70">{k.sub}</p>
@@ -77,7 +77,7 @@ async function DaftarPembayaran({ searchParams }: { searchParams: SearchParams }
         ))}
       </nav>
 
-      <div className="mt-4 overflow-x-auto rounded-2xl bg-[#2f5f45] p-3 shadow-sm sm:p-4">
+      <div className="mt-4 overflow-x-auto rounded-2xl bg-kala p-3 shadow-sm sm:p-4">
         {daftar.length === 0 ? (
           <p className="p-4 text-sm text-white/85">Tidak ada transaksi pada filter ini.</p>
         ) : (

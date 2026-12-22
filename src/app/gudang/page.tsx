@@ -7,6 +7,7 @@ import { peranDari } from "@/lib/auth/peran";
 import { createAdminClient } from "@/lib/supabase/server";
 import { kodeBooking, rentangTanggal, rupiah, waktuWIB } from "@/lib/format";
 import { LABEL_JAMINAN } from "@/lib/gudang";
+import { profilDari } from "@/lib/auth/profil";
 import PanelCek from "./panel-cek";
 import FormSerahTerima from "./form-serah-terima";
 import TombolJaminan from "./tombol-jaminan";
@@ -21,6 +22,7 @@ type Item = {
 };
 type BookingGudang = {
   id: string;
+  pelanggan_id: string;
   nama_pelanggan: string;
   status: string;
   tanggal_mulai: string;
@@ -35,7 +37,7 @@ type BookingGudang = {
 };
 
 const KOLOM =
-  "id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, total_sewa, dicek_at, diserahkan_at, jaminan_jenis, jaminan_lokasi, denda_jumlah, " +
+  "id, pelanggan_id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, total_sewa, dicek_at, diserahkan_at, jaminan_jenis, jaminan_lokasi, denda_jumlah, " +
   "items:booking_item(id, jumlah, opsi_pilihan, harga_barang_satuan, alat:alat_id(nama, jenis_barang, harga_barang), alat_awal:alat_awal_id(nama))";
 
 function hariIniWIB() {
@@ -46,14 +48,25 @@ function varian(item: Item) {
   return Object.entries(item.opsi_pilihan ?? {}).map(([k, v]) => `${k}: ${v}`).join(", ");
 }
 
-function Kartu({ b, catatan, children }: { b: BookingGudang; catatan?: { teks: string; tegas?: boolean }; children: React.ReactNode }) {
+// Nomor WhatsApp pelanggan dari profil akun, untuk menghubungi saat alat diganti/terlambat.
+const NomorWa = ({ no }: { no?: string }) =>
+  no ? (
+    <a href={`https://wa.me/62${no.replace(/^0/, "")}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-kala hover:underline">
+      WA {no}
+    </a>
+  ) : null;
+
+function Kartu({ b, wa, catatan, children }: { b: BookingGudang; wa?: string; catatan?: { teks: string; tegas?: boolean }; children: React.ReactNode }) {
   return (
     <li className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p className="font-semibold text-stone-900">{b.nama_pelanggan}</p>
         <p className="font-mono text-xs text-stone-500">{kodeBooking(b.id)}</p>
       </div>
-      <p className="mt-0.5 text-sm text-stone-600">{rentangTanggal(b.tanggal_mulai, b.tanggal_selesai)}</p>
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-stone-600">
+        {rentangTanggal(b.tanggal_mulai, b.tanggal_selesai)}
+        <NomorWa no={wa} />
+      </p>
       {catatan && <p className={`text-xs font-semibold ${catatan.tegas ? "text-red-700" : "text-kala-tua"}`}>{catatan.teks}</p>}
       {children}
     </li>
@@ -113,6 +126,9 @@ async function DaftarGudang() {
 
   const hariIni = hariIniWIB();
   const data = aktif.data;
+  const idPelanggan = [...new Set([...data, ...jaminan.data].map((b) => b.pelanggan_id))].slice(0, 200);
+  const akun = await Promise.all(idPelanggan.map((id) => admin.auth.admin.getUserById(id)));
+  const waPelanggan = new Map(akun.flatMap((a) => (a.data.user ? [[a.data.user.id, profilDari(a.data.user).noWa]] as const : [])));
   const perluCek = data.filter((b) => b.status === "terkonfirmasi" && !b.dicek_at);
   const siap = data.filter((b) => b.status === "terkonfirmasi" && b.dicek_at);
   const disewa = data.filter((b) => b.status === "sedang_disewa").sort((a, b) => a.tanggal_selesai.localeCompare(b.tanggal_selesai));
@@ -143,7 +159,7 @@ async function DaftarGudang() {
       <div className="mt-8 grid gap-10 @5xl:grid-cols-2">
         <Bagian id="cek" judul="1. Perlu dicek" keterangan="Sudah dibayar. Cek fisik alat sebelum tanggal ambil; ganti alat yang rusak dengan alat sejenis." jumlah={perluCek.length} kosong="Semua pesanan sudah dicek.">
           {perluCek.map((b) => (
-            <Kartu key={b.id} b={b} catatan={b.tanggal_mulai <= hariIni ? { teks: b.tanggal_mulai === hariIni ? "Diambil hari ini" : "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
+            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={b.tanggal_mulai <= hariIni ? { teks: b.tanggal_mulai === hariIni ? "Diambil hari ini" : "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
               <PanelCek
                 bookingId={b.id}
                 items={(b.items ?? []).map((item) => ({
@@ -161,7 +177,7 @@ async function DaftarGudang() {
 
         <Bagian id="siap" judul="2. Siap diambil" keterangan="Alat sudah dicek. Saat pelanggan datang: tahan kartu jaminan, terima sisa sewa, serahkan alat." jumlah={siap.length} kosong="Belum ada alat yang menunggu diambil.">
           {siap.map((b) => (
-            <Kartu key={b.id} b={b} catatan={b.tanggal_mulai === hariIni ? { teks: "Diambil hari ini", tegas: true } : b.tanggal_mulai < hariIni ? { teks: "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
+            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={b.tanggal_mulai === hariIni ? { teks: "Diambil hari ini", tegas: true } : b.tanggal_mulai < hariIni ? { teks: "Lewat tanggal ambil", tegas: true } : { teks: `Diambil ${b.tanggal_mulai}` }}>
               <DaftarItem items={b.items ?? []} />
               <FormSerahTerima bookingId={b.id} estimasiSewa={Number(b.total_sewa ?? 0)} bisaDiambil={b.tanggal_mulai <= hariIni} />
             </Kartu>
@@ -170,7 +186,7 @@ async function DaftarGudang() {
 
         <Bagian id="disewa" judul="3. Sedang disewa" keterangan="Saat alat kembali, cek kondisinya dan isi denda bila ada kerusakan (0 jika baik)." jumlah={disewa.length} kosong="Tidak ada alat yang sedang disewa.">
           {disewa.map((b) => (
-            <Kartu key={b.id} b={b} catatan={b.tanggal_selesai < hariIni ? { teks: "Terlambat kembali", tegas: true } : b.tanggal_selesai === hariIni ? { teks: "Kembali hari ini" } : undefined}>
+            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={b.tanggal_selesai < hariIni ? { teks: "Terlambat kembali", tegas: true } : b.tanggal_selesai === hariIni ? { teks: "Kembali hari ini" } : undefined}>
               {b.jaminan_jenis && (
                 <p className="text-xs text-stone-600">Jaminan: {LABEL_JAMINAN[b.jaminan_jenis] ?? b.jaminan_jenis} · {b.jaminan_lokasi}{b.diserahkan_at ? ` · diserahkan ${waktuWIB(b.diserahkan_at)} WIB` : ""}</p>
               )}
@@ -191,14 +207,14 @@ async function DaftarGudang() {
           {kembalikanJaminan.map((b) => {
             const label = LABEL_JAMINAN[b.jaminan_jenis ?? ""] ?? "Kartu jaminan";
             return (
-              <Kartu key={b.id} b={b} catatan={{ teks: "Siap dikembalikan" }}>
+              <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={{ teks: "Siap dikembalikan" }}>
                 <p className="mt-1 text-sm text-stone-700">{label} · disimpan di <span className="font-semibold">{b.jaminan_lokasi}</span></p>
                 <TombolJaminan bookingId={b.id} label={label} />
               </Kartu>
             );
           })}
           {ditahan.map((b) => (
-            <Kartu key={b.id} b={b} catatan={{ teks: `Ditahan, denda ${rupiah(Number(b.denda_jumlah ?? 0))} belum lunas`, tegas: true }}>
+            <Kartu key={b.id} b={b} wa={waPelanggan.get(b.pelanggan_id)} catatan={{ teks: `Ditahan, denda ${rupiah(Number(b.denda_jumlah ?? 0))} belum lunas`, tegas: true }}>
               <p className="mt-1 text-sm text-stone-700">{LABEL_JAMINAN[b.jaminan_jenis ?? ""] ?? "Kartu jaminan"} · disimpan di <span className="font-semibold">{b.jaminan_lokasi ?? "-"}</span></p>
             </Kartu>
           ))}

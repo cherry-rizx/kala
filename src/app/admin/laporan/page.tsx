@@ -54,7 +54,7 @@ async function IsiLaporan() {
     <>
       <section aria-label="Ringkasan laporan" className="mt-6 grid gap-4 @xl:grid-cols-2 @5xl:grid-cols-4">
         {kartu.map((k) => (
-          <div key={k.label} className="rounded-2xl bg-[#2f5f45] p-5 text-white shadow-sm print:border print:border-stone-300 print:bg-white print:text-black">
+          <div key={k.label} className="rounded-2xl bg-kala p-5 text-white shadow-sm print:border print:border-stone-300 print:bg-white print:text-black">
             <p className="text-sm opacity-80">{k.label}</p>
             <p className="mt-1 truncate text-xl font-bold" title={k.nilai}>{k.nilai}</p>
           </div>
@@ -62,7 +62,7 @@ async function IsiLaporan() {
       </section>
 
       <div className="mt-6 grid gap-6 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section aria-labelledby="grafik-pendapatan" className="rounded-2xl bg-[#2f5f45] p-5 text-white shadow-sm print:bg-white print:text-black">
+        <section aria-labelledby="grafik-pendapatan" className="rounded-2xl bg-kala p-5 text-white shadow-sm print:bg-white print:text-black">
           <h2 id="grafik-pendapatan" className="font-bold">Pendapatan per bulan</h2>
           <p className="text-xs opacity-75">Pembayaran online berhasil (uang booking + denda QRIS)</p>
           <div className="mt-6 flex h-52 items-end gap-3" role="img" aria-label="Grafik pendapatan per bulan">
@@ -95,7 +95,7 @@ async function IsiLaporan() {
             )}
           </section>
 
-          <section aria-labelledby="ekspor" className="rounded-2xl bg-[#2f5f45] p-5 text-white shadow-sm print:hidden">
+          <section aria-labelledby="ekspor" className="rounded-2xl bg-kala p-5 text-white shadow-sm print:hidden">
             <h2 id="ekspor" className="font-bold">Ekspor Laporan</h2>
             <p className="text-xs text-white/75">Unduh data booking atau cetak halaman ini.</p>
             <div className="mt-4 flex gap-3">

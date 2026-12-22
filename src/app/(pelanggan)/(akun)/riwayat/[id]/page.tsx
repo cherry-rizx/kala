@@ -55,7 +55,7 @@ function IkonLangkah({ keadaan }: { keadaan: Keadaan }) {
 
 const BANNER: Record<string, { teks: string; sub: string; warna: string }> = {
   menunggu_bayar: { teks: "Menunggu pembayaran uang booking", sub: "Selesaikan pembayaran sebelum batas waktu agar booking tidak dibatalkan otomatis.", warna: "bg-amber-50 text-amber-950" },
-  terkonfirmasi: { teks: "Booking kamu telah dikonfirmasi!", sub: "Terima kasih telah memilih KALA. Ambil alat di toko pada tanggal mulai sewa.", warna: "bg-[#c4eccf] text-[#1f4a33]" },
+  terkonfirmasi: { teks: "Booking kamu telah dikonfirmasi!", sub: "Terima kasih telah memilih KALA. Ambil alat di toko pada tanggal mulai sewa.", warna: "bg-[#c4eccf] text-kala-tua" },
   sedang_disewa: { teks: "Penyewaan sedang berlangsung", sub: "Kembalikan alat ke toko paling lambat pada tanggal selesai sewa.", warna: "bg-sky-50 text-sky-950" },
   menunggu_denda: { teks: "Ada denda kerusakan yang perlu dibayar", sub: "Bayar via QRIS di bawah, atau bayar tunai di toko.", warna: "bg-rose-50 text-rose-950" },
   selesai: { teks: "Penyewaan selesai", sub: "Terima kasih telah menggunakan layanan KALA.", warna: "bg-kala-muda text-stone-900" },
@@ -174,15 +174,15 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
           {foto ? <Image src={foto} alt="" fill sizes="320px" className="object-contain p-6" /> : <div className="h-full bg-kala-muda/60" />}
         </div>
 
-        <dl className="overflow-hidden rounded-2xl bg-[#8db89c] text-[#14301f] shadow-[0_2px_12px_rgba(0,0,0,0.12)]">
-          <div className="flex items-start justify-between gap-3 border-b border-[#6f9c80] px-5 py-4">
+        <dl className="overflow-hidden rounded-2xl bg-white text-stone-900 ring-1 ring-kala-garis shadow-[0_2px_12px_rgba(0,0,0,0.12)]">
+          <div className="flex items-start justify-between gap-3 border-b border-kala-garis px-5 py-4">
             <div>
               <dt className="text-sm">Kode Booking</dt>
               <dd className="font-bold">{kodeBooking(b.id)}</dd>
             </div>
             <BadgeStatus status={status} />
           </div>
-          <div className="border-b border-[#6f9c80] px-5 py-4">
+          <div className="border-b border-kala-garis px-5 py-4">
             <dt className="text-sm">Item</dt>
             <dd>
               <ul className="font-bold">
@@ -199,7 +199,7 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
               </ul>
             </dd>
           </div>
-          <div className="border-b border-[#6f9c80] px-5 py-4">
+          <div className="border-b border-kala-garis px-5 py-4">
             <dt className="text-sm">Tanggal Sewa</dt>
             <dd className="font-bold">{rentangTanggal(b.tanggal_mulai, b.tanggal_selesai)}</dd>
           </div>
@@ -222,7 +222,7 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
             )}
           </div>
           {items.some((i) => Number(i.denda_jumlah) > 0) && (
-            <div className="border-t border-[#6f9c80] px-5 py-4 text-sm">
+            <div className="border-t border-kala-garis px-5 py-4 text-sm">
               <dt className="font-semibold">Rincian denda</dt>
               <dd>
                 <ul className="mt-1 space-y-0.5">

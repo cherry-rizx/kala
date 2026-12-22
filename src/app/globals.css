@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
-/* Palet dari desain Figma KALA (diambil dari Landing Page). */
+/* Palet dari desain Figma KALA (Des 2026): hijau hutan, krem, aksen oranye. */
 @theme inline {
-  --color-background: #ffffff;
-  --color-foreground: #121111;
-  --color-kala: #7a934d;        /* hijau zaitun: tombol, aksen utama */
-  --color-kala-tua: #5f7639;    /* hover / teks di atas latar terang */
-  --color-kala-muda: #eef2e6;   /* latar lembut, pill status */
-  --color-kala-lime: #c6ec7f;   /* pill label, tombol CTA di latar hijau */
-  --color-kala-daun: #8eca21;   /* sorotan teks (mis. "KALA", "Lebih Mudah?") */
-  --color-teks: #353d3c;        /* teks isi */
+  --color-background: #fffaf0;  /* latar krem halaman */
+  --color-foreground: #1d2a1f;
+  --color-kala: #2f4f32;        /* hijau hutan: navbar, tombol utama */
+  --color-kala-tua: #25402a;    /* hover, footer, judul */
+  --color-kala-muda: #f6efdc;   /* latar lembut, pill status */
+  --color-kala-lime: #f3a23c;   /* aksen oranye: tombol akun, CTA di latar hijau */
+  --color-kala-daun: #d9822b;   /* sorotan teks oranye di latar terang */
+  --color-kala-krem: #fdf3d8;   /* teks menu di atas navbar hijau */
+  --color-kala-garis: #ece3c9;  /* garis kartu dan input */
+  --color-teks: #3b4a3d;        /* teks isi */
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 }
