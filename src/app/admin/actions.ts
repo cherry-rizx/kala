@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -9,6 +10,7 @@ import {
   terapkanStatusAman,
 } from "@/lib/midtrans/status";
 import { ajukanRefundMidtrans } from "@/lib/midtrans/refund";
+import { peranDari } from "@/lib/auth/peran";
 
 type Hasil =
   | { ok: true; denda?: number; refund?: number; pesan?: string }
@@ -18,7 +20,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 
 async function pastikanAdmin() {
   const user = await getCurrentUser();
-  return !!user && user.app_metadata?.role === "admin";
+  return !!user && peranDari(user) === "admin";
+}
+
+// Pengembalian alat dicatat oleh Petugas Gudang atau Admin.
+async function pastikanPetugas() {
+  const user = await getCurrentUser();
+  const peran = peranDari(user);
+  return user && (peran === "admin" || peran === "gudang") ? user : null;
 }
 
 export async function konfirmasiPembayaran(bookingId: string): Promise<Hasil> {
@@ -256,34 +265,6 @@ export async function konfirmasiRefundManual(bookingId: string): Promise<Hasil> 
   return { ok: true, refund: jumlahRefund };
 }
 
-export async function tandaiSedangDisewa(bookingId: string): Promise<Hasil> {
-  if (!(await pastikanAdmin())) return { ok: false, error: "Hanya admin yang bisa melakukan aksi ini" };
-
-  const admin = createAdminClient();
-  const { data: b, error } = await admin
-    .from("booking")
-    .select("id, status, tanggal_mulai")
-    .eq("id", bookingId)
-    .single();
-
-  if (error || !b) return { ok: false, error: "Booking tidak ditemukan" };
-  if (b.status !== "terkonfirmasi") return { ok: false, error: "Booking ini belum terkonfirmasi atau sudah diambil" };
-
-  const hariIni = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
-  if (b.tanggal_mulai > hariIni) return { ok: false, error: `Alat baru bisa diambil mulai ${b.tanggal_mulai}` };
-
-  const { data: updated, error: errUpdate } = await admin
-    .from("booking")
-    .update({ status: "sedang_disewa", updated_at: new Date().toISOString() })
-    .eq("id", b.id)
-    .eq("status", "terkonfirmasi")
-    .select("id");
-
-  if (errUpdate) return { ok: false, error: "Gagal menyimpan perubahan" };
-  if (!updated || updated.length === 0) return { ok: false, error: "Status sudah berubah, muat ulang halaman" };
-  return { ok: true };
-}
-
 // Denda per alat: isi TEPAT SATU dari persenRusak (× harga barang) atau
 // nominalDenda (total Rp untuk alat itu), plus catatan kerusakan opsional.
 type KerusakanItem = {
@@ -308,7 +289,8 @@ function kerusakanValid(item: KerusakanItem): boolean {
 }
 
 export async function kembalikanAlat(bookingId: string, kerusakan: KerusakanItem[]): Promise<Hasil> {
-  if (!(await pastikanAdmin())) return { ok: false, error: "Hanya admin yang bisa melakukan aksi ini" };
+  const petugas = await pastikanPetugas();
+  if (!petugas) return { ok: false, error: "Hanya petugas gudang atau admin yang bisa melakukan aksi ini" };
   if (typeof bookingId !== "string" || !UUID_RE.test(bookingId)) return { ok: false, error: "Booking tidak valid" };
   if (!Array.isArray(kerusakan) || kerusakan.length === 0 || !kerusakan.every(kerusakanValid)) {
     return {
@@ -340,6 +322,10 @@ export async function kembalikanAlat(bookingId: string, kerusakan: KerusakanItem
   }
   if (!data) return { ok: false, error: "Gagal menyimpan pengembalian" };
   const hasil = data as { denda_total: number };
+  // Catatan siapa yang menerima alat; kegagalan di sini tidak membatalkan pengembalian.
+  const { error: errPetugas } = await admin.from("booking").update({ dikembalikan_oleh: petugas.id }).eq("id", bookingId);
+  if (errPetugas) console.error("Gagal mencatat petugas pengembalian:", errPetugas.message);
+  revalidatePath("/gudang");
   return { ok: true, denda: Number(hasil.denda_total) };
 }
 

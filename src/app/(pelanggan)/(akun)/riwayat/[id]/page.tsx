@@ -19,7 +19,9 @@ type ItemDetail = {
   denda_jumlah: number | null;
   denda_persen: number | null;
   denda_catatan: string | null;
+  diganti_catatan: string | null;
   alat: { nama: string } | null;
+  alat_awal: { nama: string } | null;
 };
 
 // selesai = hijau ✓, menunggu = kuning (tahap aktif yang belum kelar),
@@ -77,7 +79,7 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
   const [{ data: b, error }, { data: bayar }] = await Promise.all([
     supabase
       .from("booking")
-      .select("id, status, tanggal_mulai, tanggal_selesai, batas_bayar, created_at, jumlah_booking, total_sewa, refund_jumlah, refund_at, denda_jumlah, denda_dibayar_via, denda_lunas_at, items:booking_item(id, jumlah, denda_jumlah, denda_persen, denda_catatan, alat:alat_id(nama))")
+      .select("id, status, tanggal_mulai, tanggal_selesai, batas_bayar, created_at, jumlah_booking, total_sewa, refund_jumlah, refund_at, batal_alasan, dicek_at, diserahkan_at, jaminan_jenis, jaminan_dikembalikan_at, denda_jumlah, denda_dibayar_via, denda_lunas_at, items:booking_item(id, jumlah, denda_jumlah, denda_persen, denda_catatan, diganti_catatan, alat:alat_id(nama), alat_awal:alat_awal_id(nama))")
       .eq("id", id)
       .maybeSingle(),
     createAdminClient()
@@ -115,16 +117,18 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
     const infoRefund = refund > 0 ? `Refund ${rupiah(refund)}${b.refund_at ? ` · ${waktuWIB(b.refund_at)} WIB` : ""}` : undefined;
     langkah.push(
       status === "menunggu_refund"
-        ? { judul: "Dibatalkan · Menunggu Refund", keterangan: infoRefund, keadaan: "menunggu" }
+        ? { judul: "Dibatalkan · Menunggu Refund", keterangan: [b.batal_alasan, infoRefund].filter(Boolean).join(" · ") || undefined, keadaan: "menunggu" }
         : status === "dibatalkan" && refund > 0
-          ? { judul: "Dibatalkan · Refund Diproses", keterangan: infoRefund, keadaan: "batal_refund" }
+          ? { judul: "Dibatalkan · Refund Diproses", keterangan: [b.batal_alasan, infoRefund].filter(Boolean).join(" · ") || undefined, keadaan: "batal_refund" }
           : { judul: status === "hangus" ? "Hangus · Tanpa Refund" : "Dibatalkan · Tanpa Refund", keadaan: "batal" },
     );
   } else {
     langkah.push(
       {
         judul: "Siap Diambil",
-        keterangan: `Mulai ${tanggalID(b.tanggal_mulai)}`,
+        keterangan: sudahDiambil && b.diserahkan_at
+          ? `Diambil ${waktuWIB(b.diserahkan_at)} WIB`
+          : `Mulai ${tanggalID(b.tanggal_mulai)}${b.dicek_at ? " · alat sudah disiapkan gudang" : ""}`,
         keadaan: sudahDiambil ? "selesai" : status === "terkonfirmasi" ? "menunggu" : "belum",
       },
       {
@@ -142,7 +146,13 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
         keadaan: status === "selesai" ? "selesai" : status === "menunggu_denda" ? "menunggu" : "belum",
       });
     }
-    langkah.push({ judul: "Selesai", keadaan: status === "selesai" ? "selesai" : "belum" });
+    langkah.push({
+      judul: "Selesai",
+      keterangan: status === "selesai" && b.jaminan_jenis
+        ? b.jaminan_dikembalikan_at ? "Kartu jaminan sudah dikembalikan" : "Ambil kembali kartu jaminan di toko"
+        : undefined,
+      keadaan: status === "selesai" ? "selesai" : "belum",
+    });
   }
 
   const banner = BANNER[status];
@@ -176,7 +186,16 @@ async function DetailBooking({ params }: { params: Promise<{ id: string }> }) {
             <dt className="text-sm">Item</dt>
             <dd>
               <ul className="font-bold">
-                {items.map((i) => <li key={i.id}>{i.alat?.nama ?? "Alat tidak lagi tersedia"} ({i.jumlah} unit)</li>)}
+                {items.map((i) => (
+                  <li key={i.id}>
+                    {i.alat?.nama ?? "Alat tidak lagi tersedia"} ({i.jumlah} unit)
+                    {i.alat_awal && (
+                      <span className="block text-xs font-normal">
+                        Pengganti {i.alat_awal.nama}{i.diganti_catatan ? ` (${i.diganti_catatan})` : ""}, harga sewa tetap
+                      </span>
+                    )}
+                  </li>
+                ))}
               </ul>
             </dd>
           </div>

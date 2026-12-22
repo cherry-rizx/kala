@@ -6,7 +6,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { wajibAdmin } from "@/lib/auth/admin";
 import { sinkronkanBookingMenunggu } from "@/lib/midtrans/status";
 import TombolRefund from "../tombol-refund";
-import TombolLokasi from "../tombol-lokasi";
 import TombolKembali from "../tombol-kembali";
 import TombolLunasiDenda from "../tombol-lunasi-denda";
 import TombolNoShow from "../tombol-no-show";
@@ -14,6 +13,7 @@ import TombolKonfirmasiPembayaran from "../tombol-konfirmasi-pembayaran";
 import AutoRefresh from "@/components/auto-refresh";
 import { kodeBooking, waktuWIB } from "@/lib/format";
 import { lamaSewaHari } from "@/lib/booking/rules";
+import { LABEL_JAMINAN } from "@/lib/gudang";
 import { ambilSemuaBaris } from "@/lib/supabase/paginasi";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
@@ -37,7 +37,7 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
   const { data, error } = await ambilSemuaBaris((dari, sampai) =>
     admin
       .from("booking")
-      .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, total_sewa, refund_jumlah, denda_jumlah, jenis_paket, jumlah_peserta, items:booking_item(id, jumlah, harga_satuan, harga_barang_satuan, skema_harga, alat:alat_id(nama, harga_barang))")
+      .select("id, nama_pelanggan, status, tanggal_mulai, tanggal_selesai, created_at, total_sewa, dicek_at, batal_alasan, jaminan_jenis, jaminan_lokasi, jaminan_dikembalikan_at, refund_jumlah, denda_jumlah, jenis_paket, jumlah_peserta, items:booking_item(id, jumlah, harga_satuan, harga_barang_satuan, skema_harga, alat:alat_id(nama, harga_barang))")
       .order("created_at", { ascending: false })
       .order("id")
       .range(dari, sampai));
@@ -60,6 +60,11 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
     tanggal_selesai: string;
     created_at: string;
     total_sewa: number | null;
+    dicek_at: string | null;
+    batal_alasan: string | null;
+    jaminan_jenis: string | null;
+    jaminan_lokasi: string | null;
+    jaminan_dikembalikan_at: string | null;
     items: ItemAdmin[] | null;
     jenis_paket?: string;
     jumlah_peserta?: number;
@@ -161,6 +166,13 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
           {nilaiGantiBelumDiatur && <p className="text-sm text-amber-700">Harga barang belum diisi: denda persen tidak tersedia. Gunakan denda nominal Rp, atau lengkapi harga barang di menu Alat.</p>}
           {adaTarifBelumDiatur && <p className="text-sm text-amber-700">Ada barang paket yang tarifnya dikonfirmasi di toko.</p>}
           {b.status === "menunggu_bayar" && <TombolKonfirmasiPembayaran bookingId={b.id} />}
+          {b.batal_alasan && <p className="text-sm text-red-700">Dibatalkan gudang: {b.batal_alasan}</p>}
+          {b.jaminan_jenis && (
+            <p className="text-sm text-gray-600">
+              Jaminan: {LABEL_JAMINAN[b.jaminan_jenis] ?? b.jaminan_jenis} · {b.jaminan_lokasi}
+              {b.jaminan_dikembalikan_at ? " · sudah dikembalikan" : ""}
+            </p>
+          )}
           {refund > 0 ? (
             <p className="text-sm text-gray-600">Refund: Rp{refund.toLocaleString("id-ID")}</p>
           ) : null}
@@ -169,7 +181,10 @@ async function DaftarBooking({ searchParams }: { searchParams: SearchParams }) {
           ) : null}
           {b.status === "terkonfirmasi" && (
             <>
-              <TombolLokasi bookingId={b.id} />
+              <p className="mt-2 text-sm text-stone-600">
+                {b.dicek_at ? "Alat sudah dicek gudang, siap diambil." : "Menunggu cek fisik oleh gudang."}{" "}
+                <Link href="/gudang" className="font-semibold text-kala-tua hover:underline">Serah terima di halaman Gudang →</Link>
+              </p>
               {b.tanggal_mulai < hariIniWIB && <TombolNoShow bookingId={b.id} />}
             </>
           )}
